@@ -738,7 +738,7 @@ def seo_for_home():
         "url": canonical("/"),
     }
     return {
-        "title": "PDFJantaParty - Free Online PDF Tools: Merge, Compress, Convert, Edit & Sign",
+        "title": "Free Online PDF Tools - Merge, Compress, Convert | PDFJantaParty",
         "description": "Free online PDF tools: merge, split, compress to 100 KB or 50 KB, convert to and from Word, Excel and JPG, edit, sign and protect PDFs. No sign-up.",
         "canonical": canonical("/"),
         "noindex": False,
@@ -757,7 +757,7 @@ def seo_for_hub():
         ],
     }
     return {
-        "title": "All Free PDF Tools - Merge, Compress, Convert, Edit & Sign | PDFJantaParty",
+        "title": "All Free PDF Tools - Merge, Compress, Edit | PDFJantaParty",
         "description": "Browse every free PDF tool: merge, split, compress, convert to and from Word, Excel and JPG, edit, OCR, sign, redact, protect and unlock. No sign-up.",
         "canonical": canonical("/tools"),
         "noindex": False,
