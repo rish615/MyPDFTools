@@ -1316,6 +1316,16 @@ def sitemap():
     return Response(xml, mimetype="application/xml")
 
 
+@app.route("/google96425e80cab8fec7.html")
+def google_verification_file():
+    # Serves Google Search Console's HTML-file verification at the site root
+    # (the copy under /static/ is not at the root, so Google can't use it).
+    return Response(
+        "google-site-verification: google96425e80cab8fec7.html",
+        mimetype="text/html",
+    )
+
+
 @app.route("/robots.txt")
 def robots():
     body = f"""User-agent: *
