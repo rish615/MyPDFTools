@@ -735,6 +735,7 @@ def seo_for_home():
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": SITE_NAME,
+        "alternateName": "PDF Janta Party",
         "url": canonical("/"),
     }
     return {
