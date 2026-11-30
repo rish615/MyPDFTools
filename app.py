@@ -1,0 +1,1436 @@
+from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, jsonify
+from flask import redirect, Response
+from pypdf import PdfWriter, PdfReader
+import os
+import re
+import html
+import time
+import uuid
+import shutil
+import pikepdf
+from PIL import Image
+import io
+import pymupdf as fitz
+import base64
+import json
+
+import tools_data
+
+from pdf_tools.compress_engine import compress_to_target
+from pdf_tools.image_engine import compress_image_to_target
+from pdf_tools.jpg_to_pdf import images_to_pdf
+from pdf_tools.pdf_to_jpg import pdf_to_images
+from pdf_tools.ocr_engine import process_image_ocr
+from pdf_tools.office_convert import (
+    convert_with_libreoffice,
+    convert_pdf_to_pdfa,
+    convert_pdf_to_word,
+    convert_pdf_to_excel,
+)
+
+app = Flask(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# uploads/ is no longer written to (kept only so old leftovers get cleaned up).
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+# output/ only holds finished compressed PDFs, under random unguessable names.
+OUTPUT_FOLDER = os.path.join(BASE_DIR, "output")
+# jobs/ holds one private temporary folder per request.
+JOBS_FOLDER = os.path.join(BASE_DIR, "jobs")
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+os.makedirs(JOBS_FOLDER, exist_ok=True)
+
+MAX_FILE_AGE_SECONDS = 60 * 60   # leftovers older than 1 hour are deleted
+_last_sweep = 0.0
+
+
+def _sweep_old_files():
+    """Deletes old temporary files so the server disk never fills up."""
+    global _last_sweep
+    now = time.time()
+    if now - _last_sweep < 600:
+        return
+    _last_sweep = now
+
+    for folder in (JOBS_FOLDER, OUTPUT_FOLDER, UPLOAD_FOLDER):
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            continue
+        for name in names:
+            path = os.path.join(folder, name)
+            try:
+                if now - os.path.getmtime(path) > MAX_FILE_AGE_SECONDS:
+                    if os.path.isdir(path):
+                        shutil.rmtree(path, ignore_errors=True)
+                    else:
+                        os.remove(path)
+            except OSError:
+                pass
+
+
+@app.before_request
+def _housekeeping():
+    _sweep_old_files()
+
+
+def new_job():
+    """A fresh private folder for one request, so users never share files."""
+    job = os.path.join(JOBS_FOLDER, uuid.uuid4().hex)
+    os.makedirs(job)
+    return job
+
+
+def safe_ext(filename, allowed, default):
+    """Extension taken from an upload's name, only if it is one we expect."""
+    ext = os.path.splitext(filename or "")[1].lower()
+    return ext if ext in allowed else default
+
+
+_BAD_NAME_CHARS = set('<>:"/\\|?*')
+
+
+def download_name_for(filename, new_ext, fallback):
+    """Friendly download name: the upload's own name with a new extension."""
+    base = (filename or "").replace("\\", "/").split("/")[-1]
+    stem = os.path.splitext(base)[0]
+    stem = "".join(
+        ch for ch in stem if ch not in _BAD_NAME_CHARS and ord(ch) >= 32
+    ).strip()
+    return (stem or fallback) + new_ext
+
+
+def send_and_cleanup(job, path, download_name):
+    """Sends a file, then deletes the request's temporary folder."""
+    response = send_file(path, as_attachment=True, download_name=download_name)
+    # send_file marks responses "direct passthrough", which makes the web
+    # server skip call_on_close callbacks. Turning that off (the file is still
+    # streamed, not loaded into memory) lets the cleanup below actually run.
+    response.direct_passthrough = False
+    response.call_on_close(lambda: shutil.rmtree(job, ignore_errors=True))
+    return response
+
+
+def parse_page_list(text, total, allow_reverse=False):
+    """
+    Turns "1, 3, 5-7" into 0-based page indexes. Raises ValueError with a
+    message that is safe to show the user.
+    """
+    pages = []
+
+    for part in text.split(","):
+        part = part.strip()
+        if not part:
+            continue
+
+        if "-" in part:
+            first, last = part.split("-", 1)
+            try:
+                start, end = int(first.strip()), int(last.strip())
+            except ValueError:
+                raise ValueError(
+                    f'"{part}" is not a valid page range. Examples: 5-6 or 1,3,5-7.'
+                )
+            if start > end and not allow_reverse:
+                raise ValueError(
+                    f'"{part}" is not valid: the first page must not be higher than the last.'
+                )
+            step = 1 if start <= end else -1
+            numbers = range(start, end + step, step)
+        else:
+            try:
+                numbers = [int(part)]
+            except ValueError:
+                raise ValueError(
+                    f'"{part}" is not a valid page number. Examples: 5-6 or 1,3,5-7.'
+                )
+
+        for number in numbers:
+            if number < 1 or number > total:
+                raise ValueError(
+                    f"Page {number} does not exist. This PDF has {total} pages."
+                )
+            pages.append(number - 1)
+
+    if not pages:
+        raise ValueError("Please enter at least one page number.")
+
+    return pages
+
+
+@app.route("/")
+def home():
+    return render_template(
+        "index.html",
+        seo=tools_data.seo_for_home(),
+        tools=[dict(t, url=tools_data.tool_url(t)) for t in tools_data.TOOLS],
+    )
+
+@app.route("/merge-page")
+def merge_page():
+    return render_template("merge.html")
+
+@app.route("/split-page")
+def split_page():
+    return render_template("split.html")
+
+@app.route("/compress-page")
+def compress_page():
+    return render_template("compress.html")
+
+@app.route("/image-compress-page")
+def image_compress_page():
+    return render_template("image_compress.html")
+
+@app.route("/jpg-to-pdf-page")
+def jpg_to_pdf_page():
+    return render_template("jpg_to_pdf.html")
+
+@app.route("/pdf-to-jpg-page")
+def pdf_to_jpg_page():
+    return render_template("pdf_to_jpg.html")
+
+@app.route("/editor")
+def editor():
+    # The editor itself is an app screen with almost no text, so search engines
+    # are pointed at the /edit-pdf landing page instead.
+    seo = {
+        "title": "PDF Editor - PDFJantaParty",
+        "description": "Edit a PDF in your browser.",
+        "canonical": tools_data.canonical("/editor"),
+        "noindex": True,
+        "schema": [],
+    }
+    return render_template("editor.html", seo=seo)
+
+@app.route('/remove-pages-page')
+def remove_pages_page():
+    return render_template('remove_pages.html')
+
+@app.route('/rearrange-pages-page')
+def rearrange_pages_page():
+    return render_template('rearrange_pages.html')
+
+# Page Routes
+@app.route('/protect-pdf-page')
+def protect_pdf_page():
+    return render_template('protect_pdf.html')
+
+@app.route('/unlock-pdf-page')
+def unlock_pdf_page():
+    return render_template('unlock_pdf.html')
+
+@app.route('/sign-fill-page')
+def sign_fill_page():
+    return render_template('sign_fill.html')
+
+@app.route('/redact-pdf-page')
+def redact_pdf_page():
+    return render_template('redact_pdf.html')
+
+
+@app.route("/merge", methods=["POST"])
+def merge_pdf():
+
+    files = [f for f in request.files.getlist("pdfs") if f and f.filename]
+
+    if not files:
+        return "Please select at least one PDF file.", 400
+
+    job = new_job()
+
+    try:
+        writer = PdfWriter()
+
+        for index, file in enumerate(files):
+            path = os.path.join(job, f"part_{index}.pdf")
+            file.save(path)
+
+            try:
+                writer.append(path)
+            except Exception:
+                shutil.rmtree(job, ignore_errors=True)
+                name = html.escape(os.path.basename(file.filename))
+                return (
+                    f"Could not read '{name}'. Please make sure it is a valid "
+                    "PDF that is not password-protected.",
+                    400,
+                )
+
+        output_path = os.path.join(job, "merged.pdf")
+
+        with open(output_path, "wb") as output_file:
+            writer.write(output_file)
+
+        return send_and_cleanup(job, output_path, "merged.pdf")
+
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Something went wrong while merging: {html.escape(str(e))}", 500
+
+
+@app.route("/split", methods=["POST"])
+def split_pdf():
+
+    file = request.files.get("pdf")
+    pages_input = request.form.get("pages", "").strip()
+
+    if not file or file.filename == "":
+        return "Please select a PDF file.", 400
+
+    if not pages_input:
+        return "Please enter the pages you want to extract.", 400
+
+    job = new_job()
+    input_path = os.path.join(job, "input.pdf")
+    file.save(input_path)
+
+    try:
+        reader = PdfReader(input_path)
+        total_pages = len(reader.pages)
+
+        try:
+            selected = sorted(set(parse_page_list(pages_input, total_pages)))
+        except ValueError as e:
+            shutil.rmtree(job, ignore_errors=True)
+            return html.escape(str(e)), 400
+
+        writer = PdfWriter()
+
+        for index in selected:
+            writer.add_page(reader.pages[index])
+
+        output_path = os.path.join(job, "extracted_pages.pdf")
+
+        with open(output_path, "wb") as output_file:
+            writer.write(output_file)
+
+        return send_and_cleanup(job, output_path, "extracted_pages.pdf")
+
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Something went wrong: {html.escape(str(e))}", 500
+
+def compress_image_data(image_data, quality):
+    """
+    Compress image data using JPEG compression.
+    Returns compressed image bytes.
+    """
+
+    image = Image.open(io.BytesIO(image_data))
+
+    # Convert formats that JPEG doesn't support
+    if image.mode not in ("RGB", "L"):
+        image = image.convert("RGB")
+
+    output = io.BytesIO()
+
+    image.save(
+        output,
+        format="JPEG",
+        quality=quality,
+        optimize=True
+    )
+
+    return output.getvalue()
+
+def try_compress_image(image_data, quality):
+    try:
+        return compress_image_data(image_data, quality)
+    except Exception:
+        return None
+
+def recompress_pdf_images(input_path, output_path, quality=60, scale=1.0):
+    """
+    Recompress images inside a PDF using PyMuPDF + Pillow.
+    """
+
+    doc = fitz.open(input_path)
+
+    try:
+        for page in doc:
+
+            images = page.get_images(full=True)
+
+            for image in images:
+
+                xref = image[0]
+
+                try:
+                    pix = fitz.Pixmap(doc, xref)
+
+                    if pix.width < 50 or pix.height < 50:
+                        continue
+
+                    # Get image data as PNG first
+                    image_data = pix.tobytes("png")
+
+                    pil_image = Image.open(
+                        io.BytesIO(image_data)
+                    )
+
+                    # Convert to RGB for JPEG
+                    if pil_image.mode != "RGB":
+                        pil_image = pil_image.convert("RGB")
+
+                    # Reduce dimensions
+                    if scale < 1.0:
+                        new_width = max(
+                            1,
+                            int(pil_image.width * scale)
+                        )
+
+                        new_height = max(
+                            1,
+                            int(pil_image.height * scale)
+                        )
+
+                        pil_image = pil_image.resize(
+                            (new_width, new_height),
+                            Image.Resampling.LANCZOS
+                        )
+
+                    # Compress as JPEG
+                    output = io.BytesIO()
+
+                    pil_image.save(
+                        output,
+                        format="JPEG",
+                        quality=quality,
+                        optimize=True
+                    )
+
+                    image_bytes = output.getvalue()
+
+                    page.replace_image(
+                        xref,
+                        stream=image_bytes
+                    )
+
+                except Exception:
+                    # Skip images that cannot be safely processed
+                    continue
+
+        doc.save(
+            output_path,
+            garbage=4,
+            deflate=True,
+            clean=True
+        )
+
+    finally:
+        doc.close()
+
+@app.route("/compress", methods=["POST"])
+def compress_pdf():
+
+    file = request.files.get("pdf")
+    target_size = request.form.get("target_size", "")
+
+    if not file or file.filename == "":
+        return "Please select a PDF file.", 400
+
+    if target_size == "custom":
+        custom_size = request.form.get("custom_size", "").strip()
+
+        if not custom_size:
+            return "Please enter a custom target size.", 400
+
+        try:
+            target_kb = float(custom_size)
+        except ValueError:
+            return "Please enter a valid target size.", 400
+    else:
+        try:
+            target_kb = float(target_size)
+        except ValueError:
+            return "Invalid target size.", 400
+
+    if not (10 <= target_kb < 10**7):
+        return "Please choose a target size of at least 10 KB.", 400
+
+    target_bytes = int(target_kb * 1024)
+
+    job = new_job()
+    input_path = os.path.join(job, "input.pdf")
+    file.save(input_path)
+
+    # The finished file gets a random name, so only the person who compressed
+    # it (who is given the link below) can download it.
+    token = uuid.uuid4().hex
+    final_path = os.path.join(OUTPUT_FOLDER, token + ".pdf")
+    rasterized = False
+
+    try:
+
+        # -------------------------------------------------
+        # Attempt 1: Lossless PDF optimization
+        # -------------------------------------------------
+
+        lossless_path = os.path.join(job, "lossless.pdf")
+
+        with pikepdf.open(input_path) as pdf:
+
+            original_pages = len(pdf.pages)
+
+            pdf.save(
+                lossless_path,
+                compress_streams=True,
+                object_stream_mode=pikepdf.ObjectStreamMode.generate
+            )
+
+        lossless_size = os.path.getsize(lossless_path)
+
+        best_path = lossless_path
+        best_size = lossless_size
+
+        if lossless_size > target_bytes:
+
+            # -------------------------------------------------
+            # Attempt 2+: Image recompression
+            # -------------------------------------------------
+
+            if target_kb <= 20:
+                compression_settings = [
+                    (30, 0.60),
+                    (25, 0.50),
+                    (20, 0.40),
+                    (15, 0.35),
+                    (10, 0.30),
+                    (8, 0.25)
+                ]
+            elif target_kb <= 50:
+                compression_settings = [
+                    (40, 0.80),
+                    (35, 0.70),
+                    (30, 0.60),
+                    (25, 0.50),
+                    (20, 0.45)
+                ]
+            else:
+                compression_settings = [
+                    (80, 1.0),
+                    (70, 1.0),
+                    (60, 1.0),
+                    (50, 1.0),
+                    (40, 1.0),
+                    (30, 1.0),
+                    (25, 0.85),
+                    (20, 0.75)
+                ]
+
+            for index, (quality, scale) in enumerate(compression_settings):
+
+                attempt_path = os.path.join(job, f"attempt_{index}.pdf")
+
+                recompress_pdf_images(
+                    input_path,
+                    attempt_path,
+                    quality=quality,
+                    scale=scale
+                )
+
+                if not os.path.exists(attempt_path):
+                    continue
+
+                attempt_size = os.path.getsize(attempt_path)
+
+                # Keep the smallest result
+                if attempt_size < best_size:
+                    best_size = attempt_size
+                    best_path = attempt_path
+
+                # Stop as soon as target is reached
+                if attempt_size <= target_bytes:
+                    best_path = attempt_path
+                    best_size = attempt_size
+                    break
+
+            # -------------------------------------------------
+            # Last resort: the PDF has little or no image data to shrink
+            # (for example a text-only PDF), so turn the pages into
+            # compressed images. This reaches the target size, but the
+            # text can no longer be selected or copied.
+            # -------------------------------------------------
+
+            if best_size > target_bytes:
+                try:
+                    fallback_path = os.path.join(job, "rasterized.pdf")
+                    fallback_size = compress_to_target(
+                        input_path,
+                        fallback_path,
+                        int(target_kb)
+                    )
+                    # Only use it if it is a real PDF with every page.
+                    with pikepdf.open(fallback_path) as check:
+                        fallback_ok = len(check.pages) == original_pages
+                    if fallback_ok and fallback_size < best_size:
+                        best_path = fallback_path
+                        best_size = fallback_size
+                        rasterized = True
+                except Exception:
+                    pass
+
+        shutil.copyfile(best_path, final_path)
+
+        original_size = os.path.getsize(input_path)
+        compressed_size = os.path.getsize(final_path)
+
+        # -------------------------------------------------
+        # Result page
+        # -------------------------------------------------
+
+        if compressed_size <= target_bytes:
+
+            message = (
+                "<p style='color: green;'>"
+                "Target size reached successfully!"
+                "</p>"
+            )
+
+            if rasterized:
+                message += (
+                    "<p style='color: #555; max-width: 520px; margin: 10px auto;'>"
+                    "To reach this size, the pages were converted to images, so "
+                    "the text in this PDF can no longer be selected or copied."
+                    "</p>"
+                )
+
+        else:
+
+            message = (
+                "<p style='color: #c0392b;'>"
+                "The exact target could not be reached "
+                "without potentially damaging the PDF quality."
+                "</p>"
+            )
+
+        return f"""
+        <!DOCTYPE html>
+        <html>
+
+        <head>
+            <title>Compression Result</title>
+        </head>
+
+        <body style="
+            font-family: Arial;
+            text-align: center;
+            padding: 50px;
+        ">
+
+            <h1>PDF Compression Complete</h1>
+
+            <p>
+                Original size:
+                <strong>
+                    {original_size / 1024:.1f} KB
+                </strong>
+            </p>
+
+            <p>
+                Final size:
+                <strong>
+                    {compressed_size / 1024:.1f} KB
+                </strong>
+            </p>
+
+            <p>
+                Target size:
+                <strong>
+                    {target_kb:g} KB
+                </strong>
+            </p>
+
+            {message}
+
+            <a href="/download-compressed/{token}"
+               style="
+               display: inline-block;
+               background: #e63946;
+               color: white;
+               padding: 15px 30px;
+               text-decoration: none;
+               border-radius: 8px;
+               ">
+                Download Compressed PDF
+            </a>
+
+            <p style="color: #777; font-size: 14px;">
+                This download link works for about an hour.
+            </p>
+
+            <br>
+
+            <a href="/compress-pdf">
+                Compress another PDF
+            </a>
+
+        </body>
+
+        </html>
+        """
+
+    except Exception as e:
+
+        return f"""
+        <h2>Compression failed</h2>
+        <p>{html.escape(str(e))}</p>
+        <a href="/compress-pdf">
+            Try again
+        </a>
+        """, 500
+
+    finally:
+
+        shutil.rmtree(job, ignore_errors=True)
+
+
+@app.route("/download-compressed/<token>")
+def download_compressed(token):
+
+    if not re.fullmatch(r"[0-9a-f]{32}", token):
+        return "Compressed PDF not found.", 404
+
+    output_path = os.path.join(OUTPUT_FOLDER, token + ".pdf")
+
+    if not os.path.exists(output_path):
+        return "This download has expired. Please compress the PDF again.", 404
+
+    return send_file(
+        output_path,
+        as_attachment=True,
+        download_name="compressed.pdf"
+    )
+
+
+@app.route("/download-compressed")
+def download_compressed_old_link():
+    # Old links had no private token; send people back to the tool.
+    return redirect("/compress-pdf")
+
+@app.route("/compress-image", methods=["POST"])
+def compress_image():
+
+    image = request.files.get("image")
+
+    if not image or image.filename == "":
+        return "Please select an image.", 400
+
+    target = request.form.get("target", "")
+
+    if target == "custom":
+        raw_target = request.form.get("custom_kb", "").strip()
+
+        if not raw_target:
+            return "Enter custom KB.", 400
+    else:
+        raw_target = target.strip()
+
+        if not raw_target:
+            return "Please choose a target size.", 400
+
+    try:
+        target_kb = int(float(raw_target))
+    except (ValueError, OverflowError):
+        return "Please enter the target size as a number of KB.", 400
+
+    if target_kb < 5:
+        return "Please choose a target size of at least 5 KB.", 400
+
+    job = new_job()
+    input_path = os.path.join(job, "image_input")
+    output_path = os.path.join(job, "compressed_image.jpg")
+
+    image.save(input_path)
+
+    try:
+        compress_image_to_target(
+            input_path,
+            output_path,
+            target_kb
+        )
+    except Exception:
+        shutil.rmtree(job, ignore_errors=True)
+        return (
+            "That file could not be read as an image. "
+            "Please upload a JPG, PNG or WebP picture.",
+            400,
+        )
+
+    return send_and_cleanup(job, output_path, f"image_{target_kb}KB.jpg")
+
+@app.route("/jpg-to-pdf", methods=["POST"])
+def jpg_to_pdf():
+
+    files = [f for f in request.files.getlist("images") if f and f.filename]
+
+    if len(files) == 0:
+        return "Please select images.", 400
+
+    job = new_job()
+    image_paths = []
+
+    for i, file in enumerate(files):
+
+        path = os.path.join(job, f"image_{i}")
+
+        file.save(path)
+
+        image_paths.append(path)
+
+    output = os.path.join(job, "images.pdf")
+
+    try:
+        images_to_pdf(image_paths, output)
+    except Exception:
+        shutil.rmtree(job, ignore_errors=True)
+        return (
+            "One of the files could not be read as an image. "
+            "Please upload JPG, PNG or WebP pictures.",
+            400,
+        )
+
+    return send_and_cleanup(job, output, "images.pdf")
+
+@app.route("/pdf-to-jpg", methods=["POST"])
+def pdf_to_jpg():
+
+    pdf = request.files.get("pdf")
+
+    if not pdf or pdf.filename == "":
+        return "Please select a PDF.", 400
+
+    job = new_job()
+    input_pdf = os.path.join(job, "input.pdf")
+
+    pdf.save(input_pdf)
+
+    try:
+        zip_file = pdf_to_images(input_pdf, job)
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Could not convert this PDF: {html.escape(str(e))}", 500
+
+    return send_and_cleanup(job, zip_file, "pdf_pages.zip")
+
+@app.route('/api/ocr', methods=['POST'])
+def handle_ocr():
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No image file uploaded'}), 400
+            
+        file = request.files['file']
+        image_bytes = file.read()
+        
+        # Run OCR with line grouping and sorting
+        grouped_lines = process_image_ocr(image_bytes)
+        
+        # Fixed: Standardized key to "lines"
+        return jsonify({'success': True, 'lines': grouped_lines})
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+import fitz  # PyMuPDF
+import io
+from flask import Flask, request, send_file, jsonify
+
+@app.route('/remove-pages', methods=['POST'])
+def remove_pages():
+    if 'file' not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files['file']
+    pages_str = request.form.get('pages', '')
+
+    if not pages_str.strip():
+        return jsonify({"error": "No pages specified"}), 400
+
+    try:
+        doc = fitz.open(stream=file.read(), filetype="pdf")
+
+        # Parse comma-separated pages & ranges (e.g., "1, 3, 5-7") and
+        # reject numbers that do not exist instead of silently ignoring them.
+        try:
+            pages_to_remove = set(parse_page_list(pages_str, len(doc)))
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+
+        if len(pages_to_remove) >= len(doc):
+            return jsonify({
+                "error": "You can't remove every page. Leave at least one page in the PDF."
+            }), 400
+
+        # Delete in reverse order to keep indices stable
+        for page_num in sorted(pages_to_remove, reverse=True):
+            doc.delete_page(page_num)
+
+        # Output to memory buffer
+        output = io.BytesIO()
+        doc.save(output)
+        output.seek(0)
+
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name='Pages_Removed.pdf'
+        )
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/rearrange-pages', methods=['POST'])
+def rearrange_pages():
+    if 'file' not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files['file']
+    order_str = request.form.get('order', '')
+
+    if not order_str.strip():
+        return jsonify({"error": "No page order specified"}), 400
+
+    try:
+        doc = fitz.open(stream=file.read(), filetype="pdf")
+
+        # Parse the new order (e.g. "3,1,2,4-6"); a range like 5-3 means 5,4,3.
+        try:
+            new_page_order = parse_page_list(order_str, len(doc), allow_reverse=True)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+
+        # Create new PDF with reordered pages
+        new_doc = fitz.open()
+        for p in new_page_order:
+            new_doc.insert_pdf(doc, from_page=p, to_page=p)
+
+        output = io.BytesIO()
+        new_doc.save(output)
+        output.seek(0)
+
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name='Rearranged_Document.pdf'
+        )
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# ---------------------------------------------------------------------------
+# Office / HTML <-> PDF conversions
+# ---------------------------------------------------------------------------
+
+@app.route("/word-to-pdf-page")
+def word_to_pdf_page():
+    return render_template(
+        "generic-convert.html",
+        title="Word to PDF",
+        description="Convert a .docx or .doc file into a PDF.",
+        action="/word-to-pdf",
+        accept=".doc,.docx",
+        button_text="Convert to PDF",
+        note="Requires LibreOffice to be installed on the server running this app.",
+    )
+
+
+def _convert_office_upload(missing_msg, error_label, in_exts, default_in_ext,
+                           target_format, infilter=None, pdfa=False):
+    """Shared by every LibreOffice-based conversion route."""
+    file = request.files.get("file")
+    if not file or file.filename == "":
+        return missing_msg, 400
+
+    # Each request gets its own folders, so two people converting files that
+    # happen to share a name can never overwrite each other.
+    job = new_job()
+    in_dir = os.path.join(job, "in")
+    out_dir = os.path.join(job, "out")
+    os.makedirs(in_dir)
+    os.makedirs(out_dir)
+
+    ext = safe_ext(file.filename, in_exts, default_in_ext)
+    input_path = os.path.join(in_dir, "input" + ext)
+    file.save(input_path)
+
+    try:
+        if pdfa:
+            output_path = convert_pdf_to_pdfa(input_path, out_dir)
+        else:
+            output_path = convert_with_libreoffice(
+                input_path, out_dir, target_format, infilter=infilter
+            )
+
+        name = download_name_for(file.filename, "." + target_format, "converted")
+        return send_and_cleanup(job, output_path, name)
+
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Error converting {error_label}: {html.escape(str(e))}", 500
+
+
+@app.route("/word-to-pdf", methods=["POST"])
+def word_to_pdf():
+    return _convert_office_upload(
+        "Please select a Word file.", "Word to PDF",
+        {".doc", ".docx", ".odt", ".rtf"}, ".docx", "pdf",
+    )
+
+@app.route("/ppt-to-pdf-page")
+def ppt_to_pdf_page():
+    return render_template(
+        "generic-convert.html",
+        title="PowerPoint to PDF",
+        description="Convert a .pptx or .ppt file into a PDF.",
+        action="/ppt-to-pdf",
+        accept=".ppt,.pptx",
+        button_text="Convert to PDF",
+        note="Requires LibreOffice to be installed on the server running this app.",
+    )
+
+
+@app.route("/ppt-to-pdf", methods=["POST"])
+def ppt_to_pdf():
+    return _convert_office_upload(
+        "Please select a PowerPoint file.", "PowerPoint to PDF",
+        {".ppt", ".pptx", ".odp"}, ".pptx", "pdf",
+    )
+
+@app.route("/excel-to-pdf-page")
+def excel_to_pdf_page():
+    return render_template(
+        "generic-convert.html",
+        title="Excel to PDF",
+        description="Convert a .xlsx or .xls file into a PDF.",
+        action="/excel-to-pdf",
+        accept=".xls,.xlsx",
+        button_text="Convert to PDF",
+        note="Requires LibreOffice to be installed on the server running this app.",
+    )
+
+
+@app.route("/excel-to-pdf", methods=["POST"])
+def excel_to_pdf():
+    return _convert_office_upload(
+        "Please select an Excel file.", "Excel to PDF",
+        {".xls", ".xlsx", ".ods", ".csv"}, ".xlsx", "pdf",
+    )
+
+@app.route("/html-to-pdf-page")
+def html_to_pdf_page():
+    return render_template(
+        "generic-convert.html",
+        title="HTML to PDF",
+        description="Convert an .html file into a PDF.",
+        action="/html-to-pdf",
+        accept=".html,.htm",
+        button_text="Convert to PDF",
+        note="Requires LibreOffice to be installed on the server running this app.",
+    )
+
+
+@app.route("/html-to-pdf", methods=["POST"])
+def html_to_pdf():
+    return _convert_office_upload(
+        "Please select an HTML file.", "HTML to PDF",
+        {".html", ".htm"}, ".html", "pdf",
+    )
+
+@app.route("/pdf-to-word-page")
+def pdf_to_word_page():
+    return render_template(
+        "generic-convert.html",
+        title="PDF to Word",
+        description="Convert a PDF into an editable .docx file.",
+        action="/pdf-to-word",
+        accept=".pdf",
+        button_text="Convert to Word",
+        note=None,
+    )
+
+
+@app.route("/pdf-to-word", methods=["POST"])
+def pdf_to_word():
+    file = request.files.get("file")
+    if not file or file.filename == "":
+        return "Please select a PDF file.", 400
+
+    job = new_job()
+    input_path = os.path.join(job, "input.pdf")
+    file.save(input_path)
+
+    try:
+        output_path = os.path.join(job, "converted.docx")
+        convert_pdf_to_word(input_path, output_path)
+        return send_and_cleanup(job, output_path, "converted.docx")
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Error converting PDF to Word: {html.escape(str(e))}", 500
+
+@app.route("/pdf-to-ppt-page")
+def pdf_to_ppt_page():
+    return render_template(
+        "generic-convert.html",
+        title="PDF to PowerPoint",
+        description="Convert a PDF into a .pptx file, one slide per page.",
+        action="/pdf-to-ppt",
+        accept=".pdf",
+        button_text="Convert to PowerPoint",
+        note=(
+            "This conversion is inherently rough (true even on iLovePDF/Adobe): each "
+            "page becomes an image on a slide rather than editable text/shapes, "
+            "since PDFs don't store slide layout information. Requires LibreOffice."
+        ),
+    )
+
+
+@app.route("/pdf-to-ppt", methods=["POST"])
+def pdf_to_ppt():
+    return _convert_office_upload(
+        "Please select a PDF file.", "PDF to PowerPoint",
+        {".pdf"}, ".pdf", "pptx", infilter="impress_pdf_import",
+    )
+
+@app.route("/pdf-to-excel-page")
+def pdf_to_excel_page():
+    return render_template(
+        "generic-convert.html",
+        title="PDF to Excel",
+        description="Extract tables from a PDF into an .xlsx file.",
+        action="/pdf-to-excel",
+        accept=".pdf",
+        button_text="Convert to Excel",
+        note="Works best on PDFs with real tables. Scanned/image-only PDFs need OCR first and won't extract cleanly.",
+    )
+
+
+@app.route("/pdf-to-excel", methods=["POST"])
+def pdf_to_excel():
+    file = request.files.get("file")
+    if not file or file.filename == "":
+        return "Please select a PDF file.", 400
+
+    job = new_job()
+    input_path = os.path.join(job, "input.pdf")
+    file.save(input_path)
+
+    try:
+        output_path = os.path.join(job, "converted.xlsx")
+        convert_pdf_to_excel(input_path, output_path)
+        return send_and_cleanup(job, output_path, "converted.xlsx")
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Error converting PDF to Excel: {html.escape(str(e))}", 500
+
+@app.route("/pdf-to-pdfa-page")
+def pdf_to_pdfa_page():
+    return render_template(
+        "generic-convert.html",
+        title="PDF to PDF/A",
+        description="Convert a PDF into the PDF/A archival format.",
+        action="/pdf-to-pdfa",
+        accept=".pdf",
+        button_text="Convert to PDF/A",
+        note=(
+            "This is a best-effort conversion via LibreOffice, not a guarantee of full "
+            "PDF/A compliance for every document — complex layouts may shift slightly."
+        ),
+    )
+
+
+@app.route("/pdf-to-pdfa", methods=["POST"])
+def pdf_to_pdfa():
+    return _convert_office_upload(
+        "Please select a PDF file.", "PDF to PDF/A",
+        {".pdf"}, ".pdf", "pdf", pdfa=True,
+    )
+
+@app.route('/protect-pdf', methods=['POST'])
+def protect_pdf():
+    if 'file' not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files['file']
+    password = request.form.get('password', '')
+
+    if not password:
+        return jsonify({"error": "Password cannot be empty"}), 400
+
+    try:
+        doc = fitz.open(stream=file.read(), filetype="pdf")
+        output = io.BytesIO()
+
+        # Save with user/owner encryption
+        doc.save(
+            output,
+            encryption=fitz.PDF_ENCRYPT_AES_256,
+            user_pw=password,
+            owner_pw=password
+        )
+        output.seek(0)
+
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name='Protected_Document.pdf'
+        )
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# Backend: Unlock PDF (Remove Password)
+@app.route('/unlock-pdf', methods=['POST'])
+def unlock_pdf():
+    if 'file' not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files['file']
+    password = request.form.get('password', '')
+
+    try:
+        doc = fitz.open(stream=file.read(), filetype="pdf")
+
+        if doc.is_encrypted:
+            authenticated = doc.authenticate(password)
+            if not authenticated:
+                return jsonify({"error": "Incorrect password. Failed to unlock PDF."}), 400
+
+        # Save clean copy without encryption
+        output = io.BytesIO()
+        doc.save(output)
+        output.seek(0)
+
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name='Unlocked_Document.pdf'
+        )
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/sign-fill', methods=['POST'])
+def sign_fill():
+    if 'file' not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files['file']
+    page_num = int(request.form.get('page_num', 1)) - 1
+    sig_data_url = request.form.get('signature_img', '')
+    
+    # Get relative dragged coordinates from frontend
+    x = float(request.form.get('x', 0))
+    y = float(request.form.get('y', 0))
+    width = float(request.form.get('width', 150))
+    height = float(request.form.get('height', 60))
+
+    try:
+        doc = fitz.open(stream=file.read(), filetype="pdf")
+
+        if page_num < 0 or page_num >= len(doc):
+            return jsonify({"error": "Page number out of bounds."}), 400
+
+        page = doc[page_num]
+
+        # Insert decoded PNG signature at the user's placed box coordinates: Rect(x0, y0, x1, y1)
+        if sig_data_url and "data:image/png;base64," in sig_data_url:
+            img_data = base64.b64decode(sig_data_url.split(",")[1])
+            rect = fitz.Rect(x, y, x + width, y + height)
+            page.insert_image(rect, stream=img_data)
+
+        output = io.BytesIO()
+        doc.save(output)
+        output.seek(0)
+
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name='Signed_Document.pdf'
+        )
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/redact-pdf', methods=['POST'])
+def redact_pdf():
+    file = request.files.get('file')
+    redactions_json = request.form.get('redactions')
+
+    if not file or file.filename == '':
+        return "Please select a PDF file.", 400
+
+    if not redactions_json:
+        return "Please mark at least one area to redact.", 400
+
+    try:
+        redactions = json.loads(redactions_json)
+    except Exception:
+        return "Invalid redaction data.", 400
+
+    if not redactions:
+        return "Please mark at least one area to redact.", 400
+
+    job = new_job()
+    input_path = os.path.join(job, "input.pdf")
+    file.save(input_path)
+
+    try:
+        doc = fitz.open(input_path)
+
+        # Mark every rectangle first, then apply per page. add_redact_annot
+        # only stages the redaction; apply_redactions() is what actually
+        # strips the underlying text/image data - a real, permanent
+        # removal, not just drawing a box on top like the Editor's Whiteout.
+        touched_pages = set()
+        for r in redactions:
+            page_index = int(r.get("page", -1))
+            if page_index < 0 or page_index >= len(doc):
+                continue
+
+            page = doc[page_index]
+            rect = fitz.Rect(
+                float(r["x"]),
+                float(r["y"]),
+                float(r["x"]) + float(r["width"]),
+                float(r["y"]) + float(r["height"]),
+            )
+            page.add_redact_annot(rect, fill=(0, 0, 0))
+            touched_pages.add(page_index)
+
+        for page_index in touched_pages:
+            doc[page_index].apply_redactions()
+
+        output_path = os.path.join(job, "redacted.pdf")
+        doc.save(output_path)
+        doc.close()
+
+        return send_and_cleanup(job, output_path, "redacted.pdf")
+
+    except Exception as e:
+        shutil.rmtree(job, ignore_errors=True)
+        return f"Error redacting PDF: {html.escape(str(e))}", 500
+
+
+# ---------------------------------------------------------------------------
+# Landing pages: one clean URL per tool, a tools hub, sitemap.xml and
+# robots.txt. All the content lives in tools_data.py.
+# ---------------------------------------------------------------------------
+
+@app.context_processor
+def inject_site():
+    return {"site_url": tools_data.SITE_URL}
+
+
+def _make_tool_view(tool):
+    def view():
+        context = dict(tool.get("context", {}))
+        return render_template(
+            tool["template"],
+            tool=tools_data.prepare_tool(tool),
+            seo=tools_data.seo_for_tool(tool),
+            **context,
+        )
+
+    view.__name__ = "tool_view_" + tool["key"].replace("-", "_")
+    return view
+
+
+for _tool in tools_data.TOOLS:
+    app.add_url_rule(
+        "/" + _tool["slug"],
+        endpoint="tool_" + _tool["key"].replace("-", "_"),
+        view_func=_make_tool_view(_tool),
+        methods=["GET"],
+        strict_slashes=False,
+    )
+
+
+@app.route("/tools", strict_slashes=False)
+def tools_hub():
+    return render_template(
+        "tools_hub.html",
+        seo=tools_data.seo_for_hub(),
+        categories=tools_data.tools_by_category(),
+    )
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    paths = ["/", "/tools"] + [tools_data.tool_url(t) for t in tools_data.TOOLS]
+    urls = "".join(f"  <url><loc>{tools_data.canonical(p)}</loc></url>\n" for p in paths)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + urls
+        + "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
+
+
+@app.route("/google96425e80cab8fec7.html")
+def google_verification_file():
+    # Serves Google Search Console's HTML-file verification at the site root
+    # (the copy under /static/ is not at the root, so Google can't use it).
+    return Response(
+        "google-site-verification: google96425e80cab8fec7.html",
+        mimetype="text/html",
+    )
+
+
+@app.route("/robots.txt")
+def robots():
+    body = f"""User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: {tools_data.SITE_URL}/sitemap.xml"""
+    return Response(body, mimetype="text/plain")
+
+
+# The old "-page" URLs are permanently redirected to the new clean ones so
+# existing links and bookmarks keep working.
+LEGACY_PAGE_REDIRECTS = {
+    "/merge-page": "/merge-pdf",
+    "/split-page": "/split-pdf",
+    "/compress-page": "/compress-pdf",
+    "/image-compress-page": "/compress-image",
+    "/jpg-to-pdf-page": "/jpg-to-pdf",
+    "/pdf-to-jpg-page": "/pdf-to-jpg",
+    "/remove-pages-page": "/remove-pdf-pages",
+    "/rearrange-pages-page": "/rearrange-pdf-pages",
+    "/protect-pdf-page": "/protect-pdf",
+    "/unlock-pdf-page": "/unlock-pdf",
+    "/sign-fill-page": "/sign-pdf",
+    "/redact-pdf-page": "/redact-pdf",
+    "/word-to-pdf-page": "/word-to-pdf",
+    "/ppt-to-pdf-page": "/powerpoint-to-pdf",
+    "/excel-to-pdf-page": "/excel-to-pdf",
+    "/html-to-pdf-page": "/html-to-pdf",
+    "/pdf-to-word-page": "/pdf-to-word",
+    "/pdf-to-ppt-page": "/pdf-to-powerpoint",
+    "/pdf-to-excel-page": "/pdf-to-excel",
+    "/pdf-to-pdfa-page": "/pdf-to-pdfa",
+}
+
+
+@app.before_request
+def redirect_legacy_pages():
+    if request.method == "GET" and request.path in LEGACY_PAGE_REDIRECTS:
+        return redirect(LEGACY_PAGE_REDIRECTS[request.path], code=301)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
