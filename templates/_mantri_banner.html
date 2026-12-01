@@ -1,0 +1,24 @@
+{#
+  "PDF Mantri ji" holding a banner with this tool's slogan.
+  Needs `tool` (from tools_data.prepare_tool) to have .slogan and .loading.
+  The slogan is real page text (not part of the image), so it is readable by
+  search engines and screen readers. Included under the header of each tool page.
+#}
+{% if tool and tool.slogan %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mantri.css') }}?v=3">
+<section class="mantri" data-loading="{{ tool.loading }}" data-mascot="{{ url_for('static', filename='images/mascot.webp') }}" aria-label="PDF Mantri ji">
+  <div class="mantri-stage">
+    <img class="mantri-img" src="{{ url_for('static', filename='images/mascot.webp') }}"
+         alt="PDF Mantri ji, the PDFJantaParty mascot, with folded hands" width="560" height="560">
+    <div class="mantri-board">
+      <span class="mantri-pole" aria-hidden="true"></span>
+      <div class="mantri-cloth{% if tool.slogan|length > 52 %} is-long{% endif %}">
+        <p class="mantri-slogan">{{ tool.slogan }}</p>
+      </div>
+    </div>
+    {# The folded hands again, on top of the banner pole, so he looks like he is holding it #}
+    <img class="mantri-hands" src="{{ url_for('static', filename='images/mascot.webp') }}" alt="" aria-hidden="true" width="560" height="560">
+  </div>
+</section>
+<script src="{{ url_for('static', filename='js/mantri.js') }}?v=2" defer></script>
+{% endif %}
