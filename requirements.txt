@@ -1,0 +1,10 @@
+Flask
+gunicorn
+PyMuPDF
+pypdf
+pikepdf
+Pillow
+pytesseract
+pdf2docx
+pdfplumber
+openpyxl
