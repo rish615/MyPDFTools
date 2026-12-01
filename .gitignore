@@ -1,6 +1,0 @@
-# Temporary and generated files - never commit these
-jobs/
-uploads/
-output/
-__pycache__/
-*.pyc
