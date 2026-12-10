@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <style>
+    .legal { max-width: 760px; margin: 0 auto; padding: 28px 18px 10px; line-height: 1.65; color: #222; font-family: Arial, Helvetica, sans-serif; }
+    .legal h1 { font-size: 30px; margin: 0 0 6px; }
+    .legal h2 { font-size: 20px; margin: 28px 0 8px; }
+    .legal .updated { color: #666; font-size: 14px; margin: 0 0 20px; }
+    .legal a { color: #c62828; }
+    .legal ul { padding-left: 22px; }
+    .legal li { margin-bottom: 6px; }
+    .legal .note { background: #fff8e1; border: 1px solid #ffe082; padding: 12px 14px; border-radius: 8px; }
+  </style>
+  {% include '_seo_head.html' %}
+</head>
+<body>
+
+{% include '_site_header.html' %}
+
+<main class="legal">
+  <h1>{{ heading }}</h1>
+  {% if page in ('privacy', 'terms') %}<p class="updated">Last updated: {{ updated }}</p>{% endif %}
+
+  {% if page == 'privacy' %}
+  <p>PDFJantaParty is a free website of PDF tools. This page explains in plain words what happens to your files and what little information the site collects.</p>
+
+  <h2>Your files</h2>
+  <ul>
+    <li>When you use a tool that works on our server (for example Merge, Compress, Convert, Protect or Redact), your file is uploaded over HTTPS and saved in a temporary folder with a random name, only long enough to process it and let you download the result.</li>
+    <li>Temporary files are deleted automatically. A cleanup job removes anything older than about one hour, and many files are removed as soon as you have downloaded the result.</li>
+    <li>We do not open or read your documents, we do not sell or share them, and we do not use them for advertising or to train any model.</li>
+    <li>Download links for processed files use a long random code and are meant for your browser only. Do not share them.</li>
+    <li>Some tools, such as the Editor, load their code from public content delivery networks (cdnjs and jsDelivr), so your browser contacts those services to fetch the code.</li>
+  </ul>
+  <p class="note">Even so, please do not upload documents you are not comfortable sending to a website. For very sensitive documents, consider doing the work on your own device.</p>
+
+  <h2>Information we collect</h2>
+  <ul>
+    <li><strong>No accounts.</strong> There is no sign-up, so we do not collect names, passwords or payment details.</li>
+    <li><strong>Server logs.</strong> Our hosting provider, Render, may record technical details of each visit, such as IP address, page requested, time and browser type, for security and to keep the service running.</li>
+    <li><strong>A short-lived cookie.</strong> After you submit a file, the site sets a small cookie (<code>pjp_done</code>) for about two minutes so the loading screen knows when your download is ready. It does not track you.</li>
+    <li>This site does not currently use advertising or analytics scripts. If that changes, this page will be updated first.</li>
+    <li>We use Google Search Console to see how the site appears in Google Search. It gives us search statistics, not information about individual visitors.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>The site is a general-purpose utility and is not aimed at children under 13.</p>
+
+  <h2>Changes and questions</h2>
+  <p>If this policy changes, the date above will change too.</p>
+
+  {% elif page == 'terms' %}
+  <p>By using PDFJantaParty you agree to these simple terms.</p>
+
+  <h2>Using the tools</h2>
+  <ul>
+    <li>The tools are free to use for personal and business documents, with no account.</li>
+    <li>Only upload files you have the right to use. Do not use the site for anything illegal, to attack or overload it, or to upload malicious files.</li>
+    <li>We may limit file sizes or the number of requests to keep the service available for everyone.</li>
+  </ul>
+
+  <h2>No guarantees</h2>
+  <ul>
+    <li>The tools are provided "as is". We try to make them accurate, but conversions can change fonts, layouts or images, and compression lowers quality.</li>
+    <li>Always check the result before you submit it anywhere important, such as an exam form, a visa application or a legal document, and keep your original file.</li>
+    <li>The site may be unavailable at times, and features may change or be removed.</li>
+    <li>To the extent the law allows, PDFJantaParty is not responsible for loss or damage that results from using the site.</li>
+  </ul>
+
+  <h2>Redaction and passwords</h2>
+  <p>Check redacted files yourself to make sure hidden content is really gone. If you password-protect a PDF, we cannot recover the password for you.</p>
+
+  <h2>Not a political party</h2>
+  <p>PDFJantaParty is an independent PDF utility. It is not affiliated with, endorsed by or connected to any political party, organisation or government body. The name and the "PDF Mantri" mascot are a joke.</p>
+
+  {% elif page == 'about' %}
+  <p>PDFJantaParty is a free collection of online PDF tools: merge, split, compress, convert to and from Word, Excel, PowerPoint and JPG, edit, sign, redact, protect and unlock. There is no sign-up and no watermark.</p>
+
+  <h2>Why it exists</h2>
+  <p>Getting a PDF under a size limit for an exam form or a job portal, or just joining a few files together, should not need software or an account. The "Exam Mode" presets for 20 KB, 50 KB and 100 KB are made for exactly those moments.</p>
+
+  <h2>Meet PDF Mantri ji</h2>
+  <p>The man holding the banner on each tool page is our mascot, PDF Mantri ji. His slogans are a bit of fun, nothing more.</p>
+
+  <h2>Not a political party</h2>
+  <p>Despite the name, PDFJantaParty is <strong>not</strong> a political party and has no connection to any party, organisation or government body. It is an independent project.</p>
+
+  <h2>Your files</h2>
+  <p>Files are processed temporarily and deleted automatically. Read the <a href="/privacy">Privacy Policy</a> for the details.</p>
+
+  {% endif %}
+</main>
+
+{% include '_site_footer.html' %}
+
+</body>
+</html>
