@@ -1,0 +1,360 @@
+"""
+Hindi and Hinglish text for six more tools (stage 2): Merge, Split, Compress Image,
+JPG to PDF, PDF to JPG and PDF to Word.
+
+Shared words (back link, FAQ heading and so on) come from i18n_data.LOCALES[...]["ui"].
+"t" holds the labels that are specific to each tool's own form.
+URL pattern: /hi/<english-slug> and /hinglish/<english-slug>
+"""
+
+TOOLS_I18N = {
+    # ================================================================ Hindi
+    "hi": {
+        "merge": {
+            "title": "PDF फ़ाइलें जोड़ें: कई PDF को एक बनाएँ | PDFJantaParty",
+            "description": "दो या ज़्यादा PDF फ़ाइलों को एक दस्तावेज़ में जोड़ें। मुफ़्त, साइन-अप और वॉटरमार्क के बिना।",
+            "h1": "PDF फ़ाइलें जोड़ें (Merge PDF)",
+            "name": "PDF जोड़ने वाला",
+            "tagline": "कई PDF फ़ाइलों को कुछ ही क्लिक में एक दस्तावेज़ बनाएँ।",
+            "howto": "PDF फ़ाइलें ऑनलाइन कैसे जोड़ें",
+            "steps": [
+                ["PDF चुनें", "अपने फ़ोन या कंप्यूटर से दो या ज़्यादा PDF फ़ाइलें चुनें।"],
+                ["क्रम देखें", "फ़ाइलें उसी क्रम में जुड़ती हैं जिस क्रम में वे पेज की सूची में दिखती हैं।"],
+                ["जोड़ें और डाउनलोड करें", "जोड़ने का बटन दबाएँ और तैयार PDF डाउनलोड करें।"],
+            ],
+            "benefits": [
+                ["मुफ़्त", "न अकाउंट, न साइन-अप और जुड़ी हुई फ़ाइल पर कोई वॉटरमार्क नहीं।"],
+                ["पन्ने जैसे थे वैसे", "पन्ने जस के तस कॉपी होते हैं, इसलिए टेक्स्ट और इमेज दोबारा कम्प्रेस नहीं होते।"],
+                ["कुछ इंस्टॉल नहीं करना", "फ़ोन, टैबलेट या कंप्यूटर के ब्राउज़र में चलता है।"],
+            ],
+            "faq": [
+                ["कई PDF फ़ाइलों को एक कैसे बनाएँ?", "दो या ज़्यादा PDF चुनें, जोड़ने का बटन दबाएँ और जुड़ी हुई फ़ाइल डाउनलोड करें।"],
+                ["फ़ाइलें किस क्रम में जुड़ती हैं?", "चुनने के बाद पेज पर जिस क्रम में सूची दिखती है, उसी क्रम में।"],
+                ["क्या जोड़ने से क्वालिटी घटती है?", "नहीं। पन्ने जस के तस कॉपी होते हैं। अगर जुड़ी हुई फ़ाइल कहीं अपलोड करने के लिए बहुत बड़ी हो, तो बाद में PDF छोटी करें टूल इस्तेमाल करें।"],
+            ],
+            "t": {
+                "select": "📄 PDF फ़ाइलें चुनें",
+                "choose": "अपने कंप्यूटर या फ़ोन से दो या ज़्यादा PDF फ़ाइलें चुनें।",
+                "none": "कोई फ़ाइल नहीं चुनी गई।",
+                "selected": "चुनी गई फ़ाइलें:",
+                "button": "PDF जोड़ें",
+                "desc": "कई PDF फ़ाइलों को एक दस्तावेज़ में जोड़ें।",
+            },
+        },
+        "split": {
+            "title": "PDF से पन्ने अलग करें: चुने हुए पेज निकालें | PDFJantaParty",
+            "description": "PDF से ज़रूरी पन्ने निकालें। पेज नंबर या रेंज (जैसे 1-3,7) लिखें और नई PDF डाउनलोड करें। मुफ़्त, साइन-अप नहीं।",
+            "h1": "PDF से पन्ने अलग करें (Split PDF)",
+            "name": "PDF के पन्ने अलग करें",
+            "tagline": "PDF से चुने हुए पन्ने या पन्नों की रेंज निकालकर नई फ़ाइल बनाएँ।",
+            "howto": "PDF से पन्ने कैसे निकालें",
+            "steps": [
+                ["PDF अपलोड करें", "वह PDF चुनें जिससे पन्ने निकालने हैं।"],
+                ["पन्ने लिखें", "पेज नंबर या रेंज लिखें, जैसे 5-6, 1,3,5 या 1-3,7-9।"],
+                ["नई PDF डाउनलोड करें", "आपको एक नई PDF मिलती है जिसमें सिर्फ़ वही पन्ने होते हैं जो आपने लिखे।"],
+            ],
+            "benefits": [
+                ["आसान रेंज", "एक बार में अकेले पन्ने और रेंज मिलाकर लिखें, जैसे 1,4,8-10।"],
+                ["असली फ़ाइल सुरक्षित", "आपकी मूल फ़ाइल बदलती नहीं, आपको नई PDF मिलती है।"],
+                ["मुफ़्त, साइन-अप नहीं", "जितनी बार चाहें इस्तेमाल करें, अकाउंट नहीं चाहिए।"],
+            ],
+            "faq": [
+                ["PDF से पन्ने कैसे निकालें?", "PDF अपलोड करें, जो पन्ने चाहिए वे लिखें (जैसे 2-4,9) और नई फ़ाइल डाउनलोड करें।"],
+                ["क्या एक PDF को कई फ़ाइलों में बाँट सकते हैं?", "यह टूल आपके बताए पन्नों से एक नई PDF बनाता है। कई अलग फ़ाइलें चाहिए तो हर समूह के पन्नों के लिए इसे एक-एक बार चलाएँ।"],
+                ["क्या इससे मेरी मूल फ़ाइल बदल जाती है?", "नहीं। आपकी मूल फ़ाइल जैसी थी वैसी रहती है और आपको नई PDF मिलती है।"],
+            ],
+            "t": {
+                "select": "📄 PDF चुनें",
+                "choose": "वह PDF चुनें जिसे आप बाँटना चाहते हैं।",
+                "pages": "निकालने के पन्ने",
+                "examples": "उदाहरण:",
+                "or": "या",
+                "placeholder": "उदाहरण: 5-6",
+                "button": "पन्ने निकालें",
+                "desc": "अपनी PDF से ज़रूरी पन्ने अलग फ़ाइल में निकालें।",
+            },
+        },
+        "compress-image": {
+            "title": "फ़ोटो का साइज़ कम करें: 20 KB, 50 KB, 100 KB | PDFJantaParty",
+            "description": "फ़ोटो या दस्तख़त की JPG, PNG, WebP इमेज को 20 KB, 50 KB या 100 KB जैसे साइज़ तक छोटा करें। फ़ॉर्म के लिए मुफ़्त।",
+            "h1": "फ़ोटो और दस्तख़त का साइज़ कम करें",
+            "name": "इमेज छोटी करें",
+            "tagline": "फ़ोटो या दस्तख़त की इमेज को उस साइज़ तक लाएँ जो फ़ॉर्म माँगता है।",
+            "howto": "इमेज को तय साइज़ तक कैसे छोटा करें",
+            "steps": [
+                ["इमेज अपलोड करें", "JPG, JPEG, PNG या WebP इमेज चुनें।"],
+                ["टारगेट साइज़ चुनें", "KB में तैयार विकल्प चुनें या अपना साइज़ लिखें।"],
+                ["छोटी करें और डाउनलोड करें", "छोटी की गई इमेज डाउनलोड करें।"],
+            ],
+            "benefits": [
+                ["फ़ॉर्म अपलोड के लिए", "20 KB, 50 KB या 100 KB जैसी सीमाओं के लिए बना।"],
+                ["आम फ़ॉर्मेट चलते हैं", "JPG, JPEG, PNG और WebP इमेज स्वीकार होती हैं।"],
+                ["मुफ़्त, साइन-अप नहीं", "न अकाउंट, न वॉटरमार्क।"],
+            ],
+            "faq": [
+                ["इमेज को 50 KB तक कैसे लाएँ?", "इमेज अपलोड करें, टारगेट साइज़ में 50 KB चुनें और नतीजा डाउनलोड करें।"],
+                ["नतीजा किस फ़ॉर्मेट में मिलता है?", "JPG में। PNG और WebP इमेज JPG में बदल जाती हैं, इसलिए पारदर्शी हिस्से ठोस रंग के हो जाते हैं।"],
+                ["मेरी इमेज ठीक उतने साइज़ तक क्यों नहीं पहुँची?", "टूल इमेज का आकार बदले बिना JPG की क्वालिटी घटाकर आपके टारगेट के जितना पास हो सके पहुँचता है, इसलिए बहुत बड़ी फ़ोटो 20 KB जैसे बहुत छोटे टारगेट तक नहीं पहुँच पाती। छोटी इमेज से शुरू करने पर मदद मिलती है।"],
+            ],
+            "t": {
+                "target": "टारगेट साइज़",
+                "exam": "20 KB (Exam)",
+                "custom": "अपना साइज़",
+                "custom_ph": "अपना साइज़ (KB)",
+                "button": "इमेज छोटी करें",
+            },
+        },
+        "jpg-to-pdf": {
+            "title": "JPG से PDF बनाएँ: इमेज को PDF में बदलें | PDFJantaParty",
+            "description": "JPG और PNG इमेज को एक PDF में बदलें। एक या कई फ़ोटो चुनें, PDF बनाएँ और डाउनलोड करें। मुफ़्त, साइन-अप नहीं।",
+            "h1": "JPG से PDF बनाएँ",
+            "name": "JPG से PDF",
+            "tagline": "एक या कई फ़ोटो को एक PDF दस्तावेज़ में बदलें।",
+            "howto": "JPG को PDF में कैसे बदलें",
+            "steps": [
+                ["इमेज चुनें", "एक या ज़्यादा JPG, JPEG या PNG फ़ाइलें चुनें।"],
+                ["PDF बनाएँ", "हर इमेज PDF का एक पन्ना बन जाती है।"],
+                ["PDF डाउनलोड करें", "तैयार दस्तावेज़ सेव करें।"],
+            ],
+            "benefits": [
+                ["कई इमेज, एक PDF", "किसी दस्तावेज़ की कई फ़ोटो या स्कैन को एक फ़ाइल में जोड़ें।"],
+                ["हर पन्ना इमेज के नाप का", "पन्ने इमेज के आकार के हिसाब से बनते हैं।"],
+                ["मुफ़्त, साइन-अप नहीं", "न अकाउंट, न वॉटरमार्क।"],
+            ],
+            "faq": [
+                ["क्या कई इमेज को एक PDF में जोड़ सकते हैं?", "हाँ। कई इमेज चुनें और हर इमेज उसी PDF का एक पन्ना बन जाएगी।"],
+                ["कौन-से इमेज फ़ॉर्मेट चलते हैं?", "JPG, JPEG और PNG।"],
+                ["PDF बहुत बड़ी हो गई, क्या करें?", "नतीजे पर PDF छोटी करें टूल चलाएँ और ज़रूरी साइज़ तक लाएँ।"],
+            ],
+            "t": {"button": "PDF बनाएँ"},
+        },
+        "pdf-to-jpg": {
+            "title": "PDF से JPG बनाएँ: PDF के पन्ने इमेज में | PDFJantaParty",
+            "description": "PDF के हर पन्ने को JPG इमेज में बदलें। सारे पन्ने ZIP फ़ाइल में डाउनलोड करें। मुफ़्त, साइन-अप नहीं।",
+            "h1": "PDF से JPG बनाएँ",
+            "name": "PDF से JPG",
+            "tagline": "PDF के हर पन्ने को साफ़ JPG इमेज के रूप में सेव करें।",
+            "howto": "PDF को JPG में कैसे बदलें",
+            "steps": [
+                ["PDF अपलोड करें", "वह PDF चुनें जिसे इमेज बनाना है।"],
+                ["बदलें", "हर पन्ना अपनी अलग JPG बन जाता है।"],
+                ["ZIP डाउनलोड करें", "सारी इमेज एक ZIP फ़ाइल में एक साथ मिलती हैं।"],
+            ],
+            "benefits": [
+                ["अच्छी क्वालिटी", "पन्ने 200 DPI पर बनते हैं, जो पढ़ने और प्रिंट के लिए साफ़ है।"],
+                ["हर पन्ने की एक इमेज", "नाम page_1.jpg, page_2.jpg और इसी तरह आगे।"],
+                ["मुफ़्त, साइन-अप नहीं", "न अकाउंट, न वॉटरमार्क।"],
+            ],
+            "faq": [
+                ["मुझे कितनी इमेज मिलेंगी?", "हर पन्ने की एक JPG, जो एक ZIP फ़ाइल में साथ आती हैं।"],
+                ["इमेज का रिज़ॉल्यूशन कितना होता है?", "200 DPI।"],
+                ["क्या सिर्फ़ कुछ पन्ने बदल सकते हैं?", "सीधे नहीं। पहले PDF के पन्ने अलग करें टूल से ज़रूरी पन्ने निकालें, फिर उस फ़ाइल को बदलें।"],
+            ],
+            "t": {"button": "JPG में बदलें"},
+        },
+        "pdf-to-word": {
+            "title": "PDF से Word बनाएँ: PDF को DOCX में बदलें | PDFJantaParty",
+            "description": "PDF को बदले जा सकने वाले Word (.docx) दस्तावेज़ में बदलें। PDF अपलोड करें और Word फ़ाइल डाउनलोड करें। मुफ़्त, साइन-अप नहीं।",
+            "h1": "PDF से Word बनाएँ",
+            "name": "PDF से Word",
+            "tagline": "PDF को ऐसे Word दस्तावेज़ में बदलें जिसमें आप बदलाव कर सकें।",
+            "howto": "PDF को Word में कैसे बदलें",
+            "steps": [
+                ["PDF अपलोड करें", "वह PDF चुनें जिसे Word में बदलना है।"],
+                ["बदलें", "बदलने का बटन दबाएँ।"],
+                ["Word फ़ाइल डाउनलोड करें", "Word या किसी दूसरे ऐप में .docx फ़ाइल खोलें।"],
+            ],
+            "benefits": [
+                ["बदलाव लायक फ़ाइल", "ऐसी .docx मिलती है जिसे आप Word में बदल सकते हैं।"],
+                ["टाइप की हुई PDF पर सबसे अच्छा", "Word या Google Docs से बनी PDF सबसे साफ़ बदलती हैं।"],
+                ["मुफ़्त, साइन-अप नहीं", "न अकाउंट, न वॉटरमार्क।"],
+            ],
+            "faq": [
+                ["क्या मूल लेआउट वैसा ही रहेगा?", "यह उन PDF पर सबसे अच्छा चलता है जिनमें असली टेक्स्ट हो। जटिल लेआउट और टेबल को बाद में Word में थोड़ा ठीक करना पड़ सकता है।"],
+                ["क्या यह स्कैन की हुई PDF पर चलता है?", "स्कैन की हुई PDF पन्ने की तस्वीर होती है, इसलिए बदलने लायक टेक्स्ट नहीं होता और नतीजे में ज़्यादातर इमेज ही आती हैं। स्कैन किए पन्नों के लिए इसकी जगह OCR वाला Edit PDF इस्तेमाल करें।"],
+                ["मुझे कौन-सी फ़ाइल मिलती है?", "एक .docx फ़ाइल।"],
+            ],
+            "t": {
+                "select": "📄 फ़ाइल चुनें",
+                "choose": "वह फ़ाइल चुनें जिसे आप बदलना चाहते हैं।",
+                "button": "Word में बदलें",
+                "desc": "PDF को बदले जा सकने वाली .docx फ़ाइल में बदलें।",
+            },
+        },
+    },
+
+    # ============================================================ Hinglish
+    "hinglish": {
+        "merge": {
+            "title": "PDF files jodein: kai PDF ko ek banayein | PDFJantaParty",
+            "description": "Do ya zyada PDF files ko ek document mein jodein. Free, bina sign-up aur watermark ke.",
+            "h1": "PDF files jodein (Merge PDF)",
+            "name": "PDF jodne wala",
+            "tagline": "Kai PDF files ko kuch hi click mein ek document banayein.",
+            "howto": "PDF files online kaise jodein",
+            "steps": [
+                ["PDF chuniye", "Apne phone ya computer se do ya zyada PDF files chuniye."],
+                ["Order dekhein", "Files usi order mein judti hain jis order mein woh page ki list mein dikhti hain."],
+                ["Jodein aur download karein", "Jodne ka button dabayein aur ready PDF download karein."],
+            ],
+            "benefits": [
+                ["Free", "Na account, na sign-up aur judi hui file par koi watermark nahi."],
+                ["Pages jaise the waise", "Pages jas ke tas copy hote hain, isliye text aur image dobara compress nahi hote."],
+                ["Kuch install nahi karna", "Phone, tablet ya computer ke browser mein chalta hai."],
+            ],
+            "faq": [
+                ["Kai PDF files ko ek kaise banayein?", "Do ya zyada PDF chuniye, jodne ka button dabayein aur judi hui file download karein."],
+                ["Files kis order mein judti hain?", "Chunne ke baad page par jis order mein list dikhti hai, usi order mein."],
+                ["Kya jodne se quality girti hai?", "Nahi. Pages jas ke tas copy hote hain. Agar judi hui file kahin upload karne ke liye bahut badi ho, toh baad mein PDF chhoti karein tool use karein."],
+            ],
+            "t": {
+                "select": "📄 PDF files chuniye",
+                "choose": "Apne computer ya phone se do ya zyada PDF files chuniye.",
+                "none": "Koi file nahi chuni gayi.",
+                "selected": "Chuni gayi files:",
+                "button": "PDF jodein",
+                "desc": "Kai PDF files ko ek document mein jodein.",
+            },
+        },
+        "split": {
+            "title": "PDF se pages alag karein: chune hue pages nikalein | PDFJantaParty",
+            "description": "PDF se zaroori pages nikalein. Page number ya range (jaise 1-3,7) likhein aur nayi PDF download karein. Free, sign-up nahi.",
+            "h1": "PDF se pages alag karein (Split PDF)",
+            "name": "PDF ke pages alag karein",
+            "tagline": "PDF se chune hue pages ya pages ki range nikalkar nayi file banayein.",
+            "howto": "PDF se pages kaise nikalein",
+            "steps": [
+                ["PDF upload karein", "Woh PDF chuniye jisse pages nikalne hain."],
+                ["Pages likhein", "Page number ya range likhein, jaise 5-6, 1,3,5 ya 1-3,7-9."],
+                ["Nayi PDF download karein", "Aapko ek nayi PDF milti hai jisme sirf wahi pages hote hain jo aapne likhe."],
+            ],
+            "benefits": [
+                ["Aasaan range", "Ek baar mein akele pages aur range milakar likhein, jaise 1,4,8-10."],
+                ["Asli file surakshit", "Aapki original file badalti nahi, aapko nayi PDF milti hai."],
+                ["Free, sign-up nahi", "Jitni baar chahein use karein, account nahi chahiye."],
+            ],
+            "faq": [
+                ["PDF se pages kaise nikalein?", "PDF upload karein, jo pages chahiye woh likhein (jaise 2-4,9) aur nayi file download karein."],
+                ["Kya ek PDF ko kai files mein baant sakte hain?", "Yeh tool aapke bataye pages se ek nayi PDF banata hai. Kai alag files chahiye toh har group ke pages ke liye ise ek-ek baar chalayein."],
+                ["Kya isse meri original file badal jaati hai?", "Nahi. Aapki original file jaisi thi waisi rehti hai aur aapko nayi PDF milti hai."],
+            ],
+            "t": {
+                "select": "📄 PDF chuniye",
+                "choose": "Woh PDF chuniye jise aap baantna chahte hain.",
+                "pages": "Nikalne ke pages",
+                "examples": "Examples:",
+                "or": "ya",
+                "placeholder": "Example: 5-6",
+                "button": "Pages nikalein",
+                "desc": "Apni PDF se zaroori pages alag file mein nikalein.",
+            },
+        },
+        "compress-image": {
+            "title": "Photo ka size kam kare: 20KB, 50KB, 100KB | PDFJantaParty",
+            "description": "Photo ya signature ki JPG, PNG, WebP image ko 20 KB, 50 KB ya 100 KB jaise size tak chhota karein. Form ke liye free.",
+            "h1": "Photo aur signature ka size kam karein",
+            "name": "Image chhoti karein",
+            "tagline": "Photo ya signature ki image ko us size tak laayein jo form maangta hai.",
+            "howto": "Image ko tay size tak kaise chhota karein",
+            "steps": [
+                ["Image upload karein", "JPG, JPEG, PNG ya WebP image chuniye."],
+                ["Target size chuniye", "KB mein ready option chuniye ya apna size likhiye."],
+                ["Chhoti karein aur download karein", "Chhoti ki gayi image download karein."],
+            ],
+            "benefits": [
+                ["Form upload ke liye", "20 KB, 50 KB ya 100 KB jaisi limits ke liye bana."],
+                ["Aam formats chalte hain", "JPG, JPEG, PNG aur WebP images accept hoti hain."],
+                ["Free, sign-up nahi", "Na account, na watermark."],
+            ],
+            "faq": [
+                ["Image ko 50 KB tak kaise laayein?", "Image upload karein, target size mein 50 KB chuniye aur result download karein."],
+                ["Result kis format mein milta hai?", "JPG mein. PNG aur WebP images JPG mein badal jaati hain, isliye transparent hisse thos rang ke ho jaate hain."],
+                ["Meri image theek utne size tak kyun nahi pahunchi?", "Tool image ka aakar badle bina JPG ki quality ghata kar aapke target ke jitna paas ho sake pahunchta hai, isliye bahut badi photo 20 KB jaise bahut chhote target tak nahi pahunch paati. Chhoti image se shuru karne par madad milti hai."],
+            ],
+            "t": {
+                "target": "Target size",
+                "exam": "20 KB (Exam)",
+                "custom": "Apna size",
+                "custom_ph": "Apna size (KB)",
+                "button": "Image chhoti karein",
+            },
+        },
+        "jpg-to-pdf": {
+            "title": "JPG se PDF banayein: image ko PDF mein badlein | PDFJantaParty",
+            "description": "JPG aur PNG images ko ek PDF mein badlein. Ek ya kai photo chuniye, PDF banayein aur download karein. Free, sign-up nahi.",
+            "h1": "JPG se PDF banayein",
+            "name": "JPG se PDF",
+            "tagline": "Ek ya kai photo ko ek PDF document mein badlein.",
+            "howto": "JPG ko PDF mein kaise badlein",
+            "steps": [
+                ["Images chuniye", "Ek ya zyada JPG, JPEG ya PNG files chuniye."],
+                ["PDF banayein", "Har image PDF ka ek page ban jaati hai."],
+                ["PDF download karein", "Ready document save karein."],
+            ],
+            "benefits": [
+                ["Kai images, ek PDF", "Kisi document ki kai photo ya scan ko ek file mein jodein."],
+                ["Har page image ke naap ka", "Pages image ke aakar ke hisaab se bante hain."],
+                ["Free, sign-up nahi", "Na account, na watermark."],
+            ],
+            "faq": [
+                ["Kya kai images ko ek PDF mein jod sakte hain?", "Haan. Kai images chuniye aur har image usi PDF ka ek page ban jayegi."],
+                ["Kaun-se image formats chalte hain?", "JPG, JPEG aur PNG."],
+                ["PDF bahut badi ho gayi, kya karein?", "Result par PDF chhoti karein tool chalayein aur zaroori size tak laayein."],
+            ],
+            "t": {"button": "PDF banayein"},
+        },
+        "pdf-to-jpg": {
+            "title": "PDF se JPG banayein: PDF ke pages image mein | PDFJantaParty",
+            "description": "PDF ke har page ko JPG image mein badlein. Saare pages ZIP file mein download karein. Free, sign-up nahi.",
+            "h1": "PDF se JPG banayein",
+            "name": "PDF se JPG",
+            "tagline": "PDF ke har page ko saaf JPG image ke roop mein save karein.",
+            "howto": "PDF ko JPG mein kaise badlein",
+            "steps": [
+                ["PDF upload karein", "Woh PDF chuniye jise image banana hai."],
+                ["Badlein", "Har page apni alag JPG ban jaata hai."],
+                ["ZIP download karein", "Saari images ek ZIP file mein ek saath milti hain."],
+            ],
+            "benefits": [
+                ["Achhi quality", "Pages 200 DPI par bante hain, jo padhne aur print ke liye saaf hai."],
+                ["Har page ki ek image", "Naam page_1.jpg, page_2.jpg aur isi tarah aage."],
+                ["Free, sign-up nahi", "Na account, na watermark."],
+            ],
+            "faq": [
+                ["Mujhe kitni images milengi?", "Har page ki ek JPG, jo ek ZIP file mein saath aati hain."],
+                ["Image ka resolution kitna hota hai?", "200 DPI."],
+                ["Kya sirf kuch pages badal sakte hain?", "Seedhe nahi. Pehle PDF ke pages alag karein tool se zaroori pages nikalein, phir us file ko badlein."],
+            ],
+            "t": {"button": "JPG mein badlein"},
+        },
+        "pdf-to-word": {
+            "title": "PDF se Word banayein: PDF ko DOCX mein badlein | PDFJantaParty",
+            "description": "PDF ko badle ja sakne wale Word (.docx) document mein badlein. PDF upload karein aur Word file download karein. Free, sign-up nahi.",
+            "h1": "PDF se Word banayein",
+            "name": "PDF se Word",
+            "tagline": "PDF ko aise Word document mein badlein jisme aap badlav kar sakein.",
+            "howto": "PDF ko Word mein kaise badlein",
+            "steps": [
+                ["PDF upload karein", "Woh PDF chuniye jise Word mein badalna hai."],
+                ["Badlein", "Badalne ka button dabayein."],
+                ["Word file download karein", "Word ya kisi doosre app mein .docx file kholiye."],
+            ],
+            "benefits": [
+                ["Badlav layak file", "Aisi .docx milti hai jise aap Word mein badal sakte hain."],
+                ["Type ki hui PDF par sabse achha", "Word ya Google Docs se bani PDF sabse saaf badalti hain."],
+                ["Free, sign-up nahi", "Na account, na watermark."],
+            ],
+            "faq": [
+                ["Kya original layout waisa hi rahega?", "Yeh un PDF par sabse achha chalta hai jinme asli text ho. Complex layout aur table ko baad mein Word mein thoda theek karna pad sakta hai."],
+                ["Kya yeh scan ki hui PDF par chalta hai?", "Scan ki hui PDF page ki tasveer hoti hai, isliye badalne layak text nahi hota aur result mein zyadatar images hi aati hain. Scan kiye pages ke liye iski jagah OCR wala Edit PDF use karein."],
+                ["Mujhe kaun-si file milti hai?", "Ek .docx file."],
+            ],
+            "t": {
+                "select": "📄 File chuniye",
+                "choose": "Woh file chuniye jise aap badalna chahte hain.",
+                "button": "Word mein badlein",
+                "desc": "PDF ko badle ja sakne wali .docx file mein badlein.",
+            },
+        },
+    },
+}
