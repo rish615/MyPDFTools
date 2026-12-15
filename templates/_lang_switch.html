@@ -1,0 +1,7 @@
+{# Language switcher for tools that have Hindi and Hinglish versions. Needs `tool` (with base_slug). #}
+{% if tool and tool.key in localized_keys %}
+<p class="lang-links" style="text-align:center; margin: 18px 0; font-size: 15px; color:#555;">
+  {% set cur = loc.lang if loc else 'en' %}
+  {% for name, href, code in [('English', '/' + tool.base_slug, 'en'), ('हिन्दी', '/hi/' + tool.base_slug, 'hi'), ('Hinglish', '/hinglish/' + tool.base_slug, 'hi-Latn')] %}{% if code == cur %}<strong>{{ name }}</strong>{% else %}<a href="{{ href }}" hreflang="{{ code }}" style="color:#c62828; font-weight:600; text-decoration:none;">{{ name }}</a>{% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}
+</p>
+{% endif %}
