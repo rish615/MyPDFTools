@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="{{ loc.lang if loc else 'en' }}">
+<head>
+<meta charset="UTF-8">
+<title>{% if seo %}{{ seo.title }}{% else %}Compress Image - PDFJantaParty{% endif %}</title>
+<style>
+body{font-family:Arial;background:#f5f5f5;margin:0}
+.box{max-width:700px;margin:50px auto;background:white;padding:30px;border-radius:12px}
+input,select{width:100%;padding:12px;margin:10px 0}
+button{background:#e63946;color:white;border:none;padding:14px 25px;border-radius:8px;cursor:pointer}
+</style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  {% include '_seo_head.html' %}
+</head>
+<body>
+{% set T = tool.t if tool and tool.t else {} %}
+
+<header class="site-header">
+  <div class="logo">
+    <a href="{{ url_for('home') }}">
+      <img src="{{ url_for('static', filename='images/logo-96.png') }}" alt="PDFJantaParty Logo">
+      <span><span class="accent">PDF</span>JantaParty</span>
+    </a>
+  </div>
+  <nav>
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('tools_hub') }}">All Tools</a>
+    <a href="{{ url_for('editor') }}">Editor</a>
+    <a href="{{ url_for('tool_sign') }}">Sign &amp; Fill</a>
+  </nav>
+</header>
+{% include '_mantri_banner.html' %}
+
+
+
+<div class="box">
+
+<h1>{{ tool.h1 if tool and tool.h1 else 'Compress Image' }}</h1>
+{% if size_page %}<p style="color:#555; margin:0 0 6px;">{{ size_page.tagline }}</p>{% endif %}
+
+<form action="/compress-image" method="POST" enctype="multipart/form-data">
+
+<input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required>
+
+<label>{{ T.target or 'Target Size' }}</label>
+
+<select name="target">
+<option value="10"{% if preset_kb == 10 %} selected{% endif %}>10 KB</option>
+<option value="20"{% if not preset_kb or preset_kb == 20 %} selected{% endif %}>{{ T.exam or '20 KB (Exam)' }}</option>
+<option value="50"{% if preset_kb == 50 %} selected{% endif %}>50 KB</option>
+<option value="100"{% if preset_kb == 100 %} selected{% endif %}>100 KB</option>
+<option value="200">200 KB</option>
+<option value="500">500 KB</option>
+<option value="custom">{{ T.custom or 'Custom' }}</option>
+</select>
+
+<input type="number" name="custom_kb" placeholder="{{ T.custom_ph or 'Custom KB' }}">
+
+<button type="submit">{{ T.button or 'Compress Image' }}</button>
+
+</form>
+
+</div>
+
+{% if not loc %}
+<p style="text-align:center; margin: 18px 12px; font-size: 15px; color:#555;">
+  Popular sizes:
+  <a href="/compress-image-to-10kb" style="color:#c62828; font-weight:600; text-decoration:none;">10 KB</a> &middot;
+  <a href="/compress-image-to-20kb" style="color:#c62828; font-weight:600; text-decoration:none;">20 KB</a> &middot;
+  <a href="/compress-image-to-50kb" style="color:#c62828; font-weight:600; text-decoration:none;">50 KB</a> &middot;
+  <a href="/compress-image-to-100kb" style="color:#c62828; font-weight:600; text-decoration:none;">100 KB</a> &middot;
+  <a href="/compress-image" style="color:#c62828; font-weight:600; text-decoration:none;">Any size</a>
+</p>
+{% endif %}
+
+{% if size_page %}
+<section style="max-width:700px; margin:0 auto; padding:0 18px; line-height:1.65; color:#333;">
+  <h2 style="font-size:21px;">When do you need an image under {{ size_page.label }}?</h2>
+  <p>{{ size_page.intro }}</p>
+  <h2 style="font-size:21px;">{{ size_page.tips_title }}</h2>
+  <ul style="padding-left:22px;">
+    {% for t in size_page.tips %}<li style="margin-bottom:8px;"><strong>{{ t[0] }}.</strong> {{ t[1] }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% include '_lang_switch.html' %}
+{% include '_tool_content.html' %}
+
+<footer style="margin-top: 50px; padding: 20px; text-align: center; font-size: 12px; color: #7f8c8d; border-top: 1px solid #ecf0f1;">
+{% include '_footer_links.html' %}
+  <p>© 2026 PDFJantaParty. All rights reserved.</p>
+  <p><em>PDFJantaParty is an independent tool for PDF editing, conversion, and digital signatures. Uploaded files are deleted automatically within about 1 hour, and we are not affiliated with any political entity.</em></p>
+</footer>
+
+</body>
+</html>
