@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>{{ title }} | PDFJantaParty</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <style>
+    .err { max-width: 560px; margin: 0 auto; padding: 40px 18px 50px; text-align: center; font-family: Arial, Helvetica, sans-serif; color: #222; }
+    .err img { width: 170px; height: auto; }
+    .err h1 { font-size: 28px; margin: 14px 0 10px; }
+    .err .msg { font-size: 17px; line-height: 1.55; margin: 0 0 14px; }
+    .err .joke { font-size: 15px; color: #666; font-style: italic; margin: 0 0 22px; }
+    .err .btn { display: inline-block; margin: 6px 5px; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 16px; }
+    .err .btn-main { background: #c62828; color: #fff; }
+    .err .btn-alt { background: #f1f1f1; color: #333; }
+    .err .small { font-size: 14px; color: #777; margin-top: 22px; }
+  </style>
+</head>
+<body>
+{% include '_site_header.html' %}
+<main class="err">
+  <img src="{{ url_for('static', filename='images/mascot/' ~ face ~ '.webp') }}" alt="" width="170" height="176">
+  <h1>{{ title }}</h1>
+  <p class="msg">{{ message }}</p>
+  <p class="joke">{{ joke }}</p>
+  <a class="btn btn-main" href="javascript:history.back()">Go back and try again</a>
+  <a class="btn btn-alt" href="/">All PDF tools</a>
+  <p class="small">Still stuck? Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> and tell us what you were doing.</p>
+</main>
+{% include '_site_footer.html' %}
+</body>
+</html>
