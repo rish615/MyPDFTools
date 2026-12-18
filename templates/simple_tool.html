@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if seo %}{{ seo.title }}{% else %}{{ form.heading }} - PDFJantaParty{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .upload-container { max-width: 600px; margin: 50px auto; padding: 30px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+    .form-group { margin-bottom: 20px; text-align: left; }
+    .form-group label { display: block; font-weight: bold; margin-bottom: 8px; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    .btn-submit { background: #e63946; color: #fff; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; width: 100%; }
+    .btn-submit:hover { background: #c92f3b; }
+    .btn-preset { background: #f1f1f1; border: 1px solid #ccc; border-radius: 6px; padding: 7px 12px; margin: 0 6px 6px 0; cursor: pointer; font-size: 14px; }
+    .btn-preset:hover { background: #e6e6e6; }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  {% include '_seo_head.html' %}
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo">
+    <a href="{{ url_for('home') }}">
+      <img src="{{ url_for('static', filename='images/logo-96.png') }}" alt="PDFJantaParty Logo">
+      <span><span class="accent">PDF</span>JantaParty</span>
+    </a>
+  </div>
+  <nav>
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('tools_hub') }}">All Tools</a>
+    <a href="{{ url_for('editor') }}">Editor</a>
+    <a href="{{ url_for('tool_sign') }}">Sign &amp; Fill</a>
+  </nav>
+</header>
+{% include '_mantri_banner.html' %}
+
+  <div class="upload-container">
+    <h1 class="h1-as-h2">{{ form.heading }}</h1>
+    <p>{{ form.intro }}</p>
+
+    <form id="simpleToolForm">
+      <div class="form-group">
+        <label for="simpleFile">{{ form.file_label or 'Select PDF File:' }}</label>
+        <input type="file" id="simpleFile" accept="{{ form.accept or '.pdf' }}" required>
+      </div>
+      {% if form.presets %}
+      <div class="form-group">
+        <label>Common sizes:</label>
+        {% for pr in form.presets %}
+        <button type="button" class="btn-preset" data-fill='{{ pr[1]|tojson }}'>{{ pr[0] }}</button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% for f in form.fields %}
+      <div class="form-group">
+        <label for="f_{{ f.name }}">{{ f.label }}</label>
+        {% if f.type == 'select' %}
+        <select id="f_{{ f.name }}" name="{{ f.name }}">
+          {% for o in f.options %}<option value="{{ o[0] }}"{% if o[0] == f.default %} selected{% endif %}>{{ o[1] }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <input id="f_{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}"
+               {% if f.default is defined %}value="{{ f.default }}"{% endif %}
+               {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+               {% if f.min is defined %}min="{{ f.min }}"{% endif %}
+               {% if f.max is defined %}max="{{ f.max }}"{% endif %}
+               {% if f.maxlength %}maxlength="{{ f.maxlength }}"{% endif %}
+               {% if f.required %}required{% endif %}>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <button type="submit" class="btn-submit">{{ form.button }}</button>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      var endpoint = {{ form.endpoint|tojson }};
+      var downloadName = {{ form.download|tojson }};
+      Array.prototype.forEach.call(document.querySelectorAll(".btn-preset"), function (b) {
+        b.addEventListener("click", function () {
+          var vals = JSON.parse(b.getAttribute("data-fill"));
+          Object.keys(vals).forEach(function (k) {
+            var el = document.getElementById("f_" + k);
+            if (el) el.value = vals[k];
+          });
+        });
+      });
+      document.getElementById("simpleToolForm").onsubmit = async function (e) {
+        e.preventDefault();
+        var fileInput = document.getElementById("simpleFile");
+        if (!fileInput.files[0]) return alert("Please choose a file first.");
+        var fd = new FormData(e.target);
+        fd.delete("file");
+        fd.append("file", fileInput.files[0]);
+        if (window.Mantri) Mantri.show();
+        try {
+          var res = await fetch(endpoint, { method: "POST", body: fd });
+          if (res.ok) {
+            var blob = await res.blob();
+            if (window.Mantri && Mantri.offer) Mantri.offer(blob, downloadName);
+          } else {
+            var err = {};
+            try { err = await res.json(); } catch (x) {}
+            alert(err.error || "Something went wrong. Please try again.");
+          }
+        } catch (err) {
+          alert("An error occurred. Please try again.");
+        } finally {
+          if (window.Mantri) Mantri.hide();
+        }
+      };
+    })();
+  </script>
+
+{% include '_tool_content.html' %}
+
+<footer style="margin-top: 50px; padding: 20px; text-align: center; font-size: 12px; color: #7f8c8d; border-top: 1px solid #ecf0f1;">
+{% include '_footer_links.html' %}
+  <p>© 2026 PDFJantaParty. All rights reserved.</p>
+  <p><em>PDFJantaParty is an independent tool for PDF editing, conversion, and digital signatures. Uploaded files are deleted automatically within about 1 hour, and we are not affiliated with any political entity.</em></p>
+</footer>
+
+</body>
+</html>
