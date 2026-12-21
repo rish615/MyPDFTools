@@ -40,10 +40,16 @@ def _jpeg(img, quality):
 
 
 def _start_dpi(target_kb, pages):
-    """Render only as sharp as the byte budget could ever use (fast + small)."""
-    per_page_kb = max(1.0, target_kb / max(1, pages))
-    dpi = 100 * (per_page_kb / 36.0) ** 0.5 * 1.3
-    return int(max(60, min(150, dpi)))
+    """How sharply to render. Plain text pages need about 150 dpi to stay crisp
+    in black-and-white, so short documents are rendered at 150; very long ones
+    are rendered lower to keep the job fast on a small server."""
+    if pages <= 12:
+        return 150
+    if pages <= 25:
+        return 120
+    if pages <= 60:
+        return 96
+    return 72
 
 
 class _Pages:
@@ -273,7 +279,11 @@ def compress_to_target(input_pdf, output_pdf, target_kb, time_budget=110):
     rgb_dpi = best_dpi(lambda d: est(d, "RGB", Q_FLOOR) <= target)
     info["rgb_dpi"] = rgb_dpi
 
-    if rgb_dpi and rgb_dpi >= READABLE_DPI:
+    text_doc = _looks_like_text(pages)
+    info["text_doc"] = text_doc
+    colour_ok = bool(rgb_dpi and rgb_dpi >= (100 if text_doc else READABLE_DPI))
+
+    if colour_ok:
         result = finish_jpeg(rgb_dpi, "RGB")
         if result:
             chosen = result[:2]
@@ -283,19 +293,25 @@ def compress_to_target(input_pdf, output_pdf, target_kb, time_budget=110):
         # resolution; black-and-white keeps text sharp on plain text pages.
         gray_dpi = best_dpi(lambda d: est(d, "L", Q_FLOOR) <= target)
         bw_dpi = None
-        if _looks_like_text(pages):
+        if text_doc:
             bw_dpi = best_dpi(lambda d: est_bw(d) <= target)
         info.update(gray_dpi=gray_dpi, bw_dpi=bw_dpi)
 
-        use_bw = bool(bw_dpi and bw_dpi >= 100 and (not gray_dpi or gray_dpi < READABLE_DPI))
+        # Plain text: crisp black-and-white reads far better than soft greyscale
+        # when it gets clearly more resolution.
+        use_bw = bool(bw_dpi) and (
+            (bw_dpi >= 100 and (not gray_dpi or gray_dpi < 100))
+            or (bw_dpi >= 70 and (not gray_dpi or bw_dpi >= gray_dpi * 1.5))
+        )
         if use_bw:
             path = temp_path()
             size = _build_bw_pdf(pages.pictures(bw_dpi, "1"), sizes, path)
-            if size <= target:
+            plenty_of_room = size < 0.5 * target and (rgb_dpi or 0) >= 100
+            if size <= target and not plenty_of_room:
                 chosen = (path, size)
                 info.update(mode="1", dpi=bw_dpi)
             else:
-                _remove(path)
+                _remove(path)    # lots of room left: keep the colours instead
         if chosen is None:
             options = [(rgb_dpi or 0, "RGB"), (gray_dpi or 0, "L")]
             dpi, mode = max(options, key=lambda o: (o[0] * (1.08 if o[1] == "L" else 1.0)))
