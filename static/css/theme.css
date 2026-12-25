@@ -1,0 +1,25 @@
+/* Site colour theme: added to every page except the editor and Sign & Fill. */
+body{background:linear-gradient(180deg,#fff1e0 0,#ffe9f0 420px,#e9f0ff 1100px,#eefbf3 100%) !important;background-attachment:scroll}
+
+header.site-header{background:linear-gradient(180deg,#2a5298 0%,#1a3a78 45%,#0c1f4a 100%);border-bottom:4px solid #07122e;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.25),0 6px 14px rgba(7,18,46,.35)}
+header.site-header .logo,header.site-header .logo span,header.site-header nav a{color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.45)}
+header.site-header .logo .accent,header.site-header nav a:hover{color:#ffd54a}
+header.site-header .logo img{background:#fff;border-radius:50%}
+
+h1{color:#14285c}
+.home-cat h2,.hub-cat h2{display:inline-block;background:linear-gradient(90deg,#1a3a78,#7b2ff7);color:#fff;padding:6px 18px;border-radius:999px;font-size:20px}
+
+/* tool cards: a colour for each, repeating */
+.tools .tool,.hub-grid .tc-card{--c:#e63946;--t:#fff0f1;background:linear-gradient(160deg,#fff 40%,var(--t));border:1px solid var(--t);border-top:5px solid var(--c);box-shadow:0 6px 16px rgba(20,40,92,.10);transition:transform .15s,box-shadow .15s}
+.tools .tool:nth-child(6n+2),.hub-grid .tc-card:nth-child(6n+2){--c:#2563eb;--t:#e8f0ff}
+.tools .tool:nth-child(6n+3),.hub-grid .tc-card:nth-child(6n+3){--c:#16a34a;--t:#e6f8ec}
+.tools .tool:nth-child(6n+4),.hub-grid .tc-card:nth-child(6n+4){--c:#f59e0b;--t:#fff4dc}
+.tools .tool:nth-child(6n+5),.hub-grid .tc-card:nth-child(6n+5){--c:#7c3aed;--t:#f1eaff}
+.tools .tool:nth-child(6n),.hub-grid .tc-card:nth-child(6n){--c:#0891b2;--t:#e2f7fb}
+.tools .tool:hover,.hub-grid .tc-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(20,40,92,.18)}
+
+/* the upload box on tool pages */
+.container .box{border-top:6px solid #e63946;box-shadow:0 10px 30px rgba(20,40,92,.12)}
+.upload-area{background:linear-gradient(160deg,#fff7f7,#eef4ff);border-color:#8aa4e8}
+button[type=submit]{background-image:linear-gradient(180deg,#ff5a67,#d62839);box-shadow:0 4px 0 #9d1b28,0 8px 16px rgba(214,40,57,.3)}
+button[type=submit]:active{transform:translateY(2px);box-shadow:0 2px 0 #9d1b28}
