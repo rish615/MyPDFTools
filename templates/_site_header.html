@@ -1,0 +1,22 @@
+<style>
+  .site-header{background:#5b2a9d;border-bottom:0}
+  .site-header .logo span,.site-header nav a{color:#fff}
+  .site-header .logo .accent,.site-header nav a:hover{color:#ffd54a}
+  .site-header .logo img{background:#fff;border-radius:50%}
+  .site-header nav .nav-ai em{font-style:normal;font-size:11px;font-weight:700;background:#ffd54a;color:#3b1a68;border-radius:6px;padding:1px 6px;margin-left:4px}
+</style>
+<header class="site-header">
+  <div class="logo">
+    <a href="{{ url_for('home') }}">
+      <img src="{{ url_for('static', filename='images/logo-96.png') }}" alt="PDFJantaParty Logo">
+      <span><span class="accent">PDF</span>JantaParty</span>
+    </a>
+  </div>
+  <nav>
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('tools_hub') }}">All Tools</a>
+    <a href="{{ url_for('editor') }}">Editor</a>
+    <a href="{{ url_for('tool_sign') }}">Sign &amp; Fill</a>
+    {% if ai_enabled %}<a href="/ai" class="nav-ai">Mantri ji AI <em>Beta</em></a>{% endif %}
+  </nav>
+</header>
