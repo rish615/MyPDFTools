@@ -1065,6 +1065,8 @@ def compress_pdf():
             padding: 50px;
         ">
 
+            <main class="result-card">
+
             <h1>PDF Compression Complete</h1>
 
             <p>
@@ -1113,6 +1115,8 @@ def compress_pdf():
             <a href="/compress-pdf">
                 Compress another PDF
             </a>
+
+            </main>
 
             <script src="/static/js/mantri.js?v=5"></script>
             <script>
@@ -2373,7 +2377,8 @@ def _add_theme(response):
         page = response.get_data(as_text=True)
         end = page.rfind("</body>")
         if end != -1:
-            link = '<link rel="stylesheet" href="/static/css/theme.css?v=1">'
+            link = ('<link rel="stylesheet" href="/static/css/theme.css?v=2">'
+                    '<div class="sky" aria-hidden="true">' + "<b></b>" * 6 + '</div>')
             response.set_data(page[:end] + link + page[end:])
     return response
 
