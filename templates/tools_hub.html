@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  {% include '_seo_head.html' %}
+</head>
+<body>
+
+{% include '_site_header.html' %}
+
+<main class="hub">
+  <h1>All PDF Tools</h1>
+  <p class="hub-intro">Every tool is free and needs no account. Pick one to get started.</p>
+
+  {% for category in categories %}
+  <section class="hub-cat" id="{{ category.key }}">
+    <h2>{{ category.name }}</h2>
+    <p>{{ category.blurb }}</p>
+    <div class="hub-grid">
+      {% for t in category.tools %}
+      <a class="tc-card" href="{{ t.url }}">
+        <span class="tc-icon">{{ t.icon }}</span>
+        <strong>{{ t.name }}</strong>
+        <small>{{ t.short }}</small>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <section class="popular-sizes" style="background:#fff;border-radius:14px;max-width:900px;margin:28px auto;padding:18px 12px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.15);">
+    <h2 style="margin:0 0 10px;font-size:20px;color:#14285c;">Popular sizes</h2>
+    <a href="/compress-pdf-to-20kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">PDF to 20 KB</a>
+    <a href="/compress-pdf-to-50kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">PDF to 50 KB</a>
+    <a href="/compress-pdf-to-100kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">PDF to 100 KB</a>
+    <a href="/compress-image-to-10kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">Photo to 10 KB</a>
+    <a href="/compress-image-to-20kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">Photo to 20 KB</a>
+    <a href="/compress-image-to-50kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">Photo to 50 KB</a>
+    <a href="/compress-image-to-100kb" style="display:inline-block;margin:5px;padding:8px 14px;border:1px solid #d9d9de;border-radius:20px;color:#b3202d;font-weight:600;text-decoration:none;">Photo to 100 KB</a>
+    <p style="margin:12px 0 0;font-size:14px;"><a href="/pdfjantaparty-vs-ilovepdf" style="color:#14285c;">PDFJantaParty vs iLovePDF</a></p>
+  </section>
+</main>
+
+{% include '_site_footer.html' %}
+
+</body>
+</html>
