@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <link rel="stylesheet" href="/static/css/form-helper.css?v=2">
+  {% include '_seo_head.html' %}
+</head>
+<body>
+{% include '_site_header.html' %}
+<main class="fh">
+  <h1>ArziPilot <span class="fh-beta">Beta</span></h1>
+  <p class="fh-intro">Which exam form are you filling? Search and tap it.</p>
+  <input type="search" id="fh-q" class="fh-search" placeholder="Search exam, e.g. SSC MTS" aria-label="Search exam" autocomplete="off">
+  <div id="fh-list">
+    {% for e in exams %}
+    <a class="fh-exam" href="/arzipilot/{{ e.slug }}" data-tags="{{ (e.name ~ ' ' ~ e.tags)|lower }}">
+      <b>{{ e.name }}</b><span>{{ e.note }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <p id="fh-none" class="fh-intro" role="status" hidden>This exam is not added yet.</p>
+  <p class="fh-intro fh-small">More exams are coming. This site is not connected with any government or exam body.</p>
+</main>
+{% include '_site_footer.html' %}
+<script>
+(function () {
+  var q = document.getElementById('fh-q'), items = document.querySelectorAll('.fh-exam');
+  function filter() {
+    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+    items.forEach(function (a) {
+      var ok = words.every(function (w) { return a.dataset.tags.indexOf(w) > -1; });
+      a.hidden = !ok; if (ok) shown++;
+    });
+    document.getElementById('fh-none').hidden = shown > 0;
+  }
+  q.addEventListener('input', filter); filter();
+})();
+</script>
+</body>
+</html>
