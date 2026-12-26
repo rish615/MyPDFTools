@@ -1,5 +1,5 @@
 /* Site colour theme: added to every page except the editor and Sign & Fill. */
-body{background:linear-gradient(180deg,#fff1e0 0,#ffe9f0 420px,#e9f0ff 1100px,#eefbf3 100%) !important;background-attachment:scroll}
+body{background:#0b1538 linear-gradient(180deg,#0f1f52 0,#0b1538 700px,#1a1248 100%) !important;min-height:100vh}
 
 header.site-header{background:linear-gradient(180deg,#2a5298 0%,#1a3a78 45%,#0c1f4a 100%);border-bottom:4px solid #07122e;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.25),0 6px 14px rgba(7,18,46,.35)}
 header.site-header .logo,header.site-header .logo span,header.site-header nav a{color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.45)}
@@ -7,6 +7,7 @@ header.site-header .logo .accent,header.site-header nav a:hover{color:#ffd54a}
 header.site-header .logo img{background:#fff;border-radius:50%}
 
 h1{color:#14285c}
+.hero h1,.container>h1,.hub>h1,.mai-page>h1,.legal>h1,.nf>h1,.lp-hero>h1{color:#fff !important}
 .home-cat h2,.hub-cat h2{display:inline-block;background:linear-gradient(90deg,#1a3a78,#7b2ff7);color:#fff;padding:6px 18px;border-radius:999px;font-size:20px}
 
 /* tool cards: a colour for each, repeating */
@@ -23,3 +24,37 @@ h1{color:#14285c}
 .upload-area{background:linear-gradient(160deg,#fff7f7,#eef4ff);border-color:#8aa4e8}
 button[type=submit]{background-image:linear-gradient(180deg,#ff5a67,#d62839);box-shadow:0 4px 0 #9d1b28,0 8px 16px rgba(214,40,57,.3)}
 button[type=submit]:active{transform:translateY(2px);box-shadow:0 2px 0 #9d1b28}
+
+/* floating 3D PDF pages. Plain CSS, no pictures; only "transform" moves, which phones draw cheaply. */
+.sky{position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;overflow:hidden;pointer-events:none;perspective:700px}
+.sky b{position:absolute;width:64px;height:84px;transform:scale(var(--s)) rotate(var(--r));animation:pjp-float 12s ease-in-out infinite alternate}
+.sky b:before{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(225deg,#8f9cc4 0 13px,#fff 13px,#dfe6f7);border-radius:6px 16px 6px 6px;box-shadow:3px 3px 0 #b9c4e0,6px 6px 0 #8f9cc4,12px 16px 18px rgba(0,0,0,.35)}
+.sky b:after{content:"PDF";position:absolute;left:0;right:0;top:46px;padding:3px 0;background:var(--c,#e63946);color:#fff;font:700 12px Arial,sans-serif;text-align:center}
+.sky b:nth-child(1){left:2%;top:16%;--s:1.25;--r:-16deg}
+.sky b:nth-child(2){right:3%;top:24%;--s:1.05;--r:14deg;--c:#2563eb;animation-delay:-4s}
+.sky b:nth-child(3){left:5%;top:64%;--s:.9;--r:12deg;--c:#16a34a;animation-delay:-8s}
+.sky b:nth-child(4){right:5%;top:72%;--s:1.15;--r:-12deg;--c:#d97d00;animation-delay:-2s}
+.sky b:nth-child(5){left:15%;top:40%;--s:.55;--r:20deg;--c:#7c3aed;opacity:.45;animation-delay:-6s}
+.sky b:nth-child(6){right:16%;top:10%;--s:.5;--r:-22deg;opacity:.45;animation-delay:-10s}
+@keyframes pjp-float{
+ from{transform:translate3d(0,-14px,0) scale(var(--s)) rotate(var(--r)) rotateY(-32deg) rotateX(8deg)}
+ to{transform:translate3d(0,22px,0) scale(var(--s)) rotate(calc(var(--r) * -.4)) rotateY(32deg) rotateX(-6deg)}}
+@media (max-width:900px){.sky b:nth-child(n+5){display:none}.sky b{opacity:.4;--s:.7 !important}.sky b:nth-child(odd){left:-20px}.sky b:nth-child(even){right:-20px}}
+@media (prefers-reduced-motion:reduce){.sky b{animation:none}}
+@media print{.sky{display:none}body{background:#fff !important}}
+/* text that sits straight on the navy background */
+.hero p,.home-cat-blurb,.hub-intro,.hub-cat>p,.container>.description,.container>.lang-links,.container>.size-links,.container>a.back,p.lang-links,p.size-links,.mai-page>p,.legal,.legal p,.legal li,.legal h2,.nf p,.lp-hero p,.size-intro h2,.size-intro p,.size-intro li{color:#cdd6f6 !important}
+.legal h2,.size-intro h2,.lang-links strong{color:#fff !important}
+.container>.lang-links a,p.lang-links a,p.size-links a,.legal a,.nf a,.size-intro a{color:#ffd54a !important}
+.legal code{color:#ffd54a}
+.mantri-trust{color:#9be8b4 !important}
+footer .footer-links a{color:#cdd6f6 !important}
+footer p,footer em{color:#a9b4da !important}
+.container>p{color:#cdd6f6}
+.container>p a{color:#ffd54a !important}
+/* the "compression complete" screen sits on a white card */
+.result-card{background:#fff;color:#222;max-width:620px;margin:0 auto;padding:24px 16px;border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.result-card h1{color:#14285c}
+/* photo size pages */
+section[style*="color:#333"],p[style*="margin: 18px 12px"]{color:#cdd6f6 !important}
+p[style*="margin: 18px 12px"] a{color:#ffd54a !important}
