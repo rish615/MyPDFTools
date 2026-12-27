@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  <link rel="stylesheet" href="/static/css/form-helper.css?v=5">
+  {% include '_seo_head.html' %}
+</head>
+<body>
+{% include '_site_header.html' %}
+<main class="fh">
+  <p><a class="fh-back" href="/arzipilot">← ArziPilot</a></p>
+  <h1>Customer Card <span class="fh-beta">Beta</span></h1>
+  <p class="fh-intro">Type the details once. Then tap <b>Copy</b> and paste into the form.</p>
+  <p class="fh-note">These details are not sent to us. They stay on this device. Don't type Aadhaar, OTP or passwords here.</p>
+  <section>
+    <label class="cc-save"><input type="checkbox" id="cc-save"> Remember on this device (only on your own phone or computer)</label>
+    <button type="button" class="fh-btn" id="cc-clear">Clear card</button>
+    <p class="fh-small" id="cc-msg" role="status"></p>
+  </section>
+  <section>
+    <h2>Personal details</h2>
+    <div class="cc-row"><label for="cc-name">Full name (as in 10th certificate)</label><input id="cc-name" data-k="name" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-father">Father's name</label><input id="cc-father" data-k="father" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-mother">Mother's name</label><input id="cc-mother" data-k="mother" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-dob">Date of birth</label><input id="cc-dob" data-k="dob" autocomplete="off" placeholder="DD-MM-YYYY" inputmode="numeric"><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-gender">Gender</label><select id="cc-gender" data-k="gender"><option value="">Choose</option><option>Male</option><option>Female</option><option>Transgender</option></select><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-category">Category</label><select id="cc-category" data-k="category"><option value="">Choose</option><option>UR</option><option>EWS</option><option>OBC</option><option>SC</option><option>ST</option></select><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-nationality">Nationality</label><input id="cc-nationality" data-k="nationality" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-mark">Visible identification mark</label><input id="cc-mark" data-k="mark" autocomplete="off" ><button type="button">Copy</button></div>
+  </section>
+  <section>
+    <h2>Contact and address</h2>
+    <div class="cc-row"><label for="cc-mobile">Mobile number</label><input id="cc-mobile" data-k="mobile" autocomplete="off" type="tel"><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-email">Email</label><input id="cc-email" data-k="email" autocomplete="off" type="email"><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-address">Permanent address</label><input id="cc-address" data-k="address" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-district">District</label><input id="cc-district" data-k="district" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-state">State</label><input id="cc-state" data-k="state" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-pin">PIN code</label><input id="cc-pin" data-k="pin" autocomplete="off" inputmode="numeric"><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-present">Present address (if different)</label><input id="cc-present" data-k="present" autocomplete="off" ><button type="button">Copy</button></div>
+  </section>
+  <section>
+    <h2>Education</h2>
+    <div class="cc-row"><label for="cc-board">10th board</label><input id="cc-board" data-k="board" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-roll">10th roll number</label><input id="cc-roll" data-k="roll" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-year">10th passing year</label><input id="cc-year" data-k="year" autocomplete="off" inputmode="numeric"><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-marks10">10th percentage or CGPA</label><input id="cc-marks10" data-k="marks10" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-highest">Highest qualification</label><input id="cc-highest" data-k="highest" autocomplete="off" ><button type="button">Copy</button></div>
+    <div class="cc-row"><label for="cc-marks">Its percentage or CGPA</label><input id="cc-marks" data-k="marks" autocomplete="off" ><button type="button">Copy</button></div>
+  </section>
+</main>
+{% include '_site_footer.html' %}
+<script src="/static/js/customer-card.js?v=1" defer></script>
+</body>
+</html>
