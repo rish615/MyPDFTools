@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  {% include '_seo_head.html' %}
+  <style>
+    .pf{max-width:640px;margin:16px auto;background:#fff;color:#222;border-radius:14px;padding:20px;font:15px/1.5 system-ui,sans-serif;text-align:left}
+    .pf h1,.pf p,.pf label,.pf legend{color:#222;text-align:left}
+    .pf label{display:block;font-weight:600;margin:12px 0 4px}
+    .pf input:not([type=radio]):not([type=checkbox]),.pf select{width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:8px;font:15px system-ui,sans-serif;background:#fff;color:#222}
+    .pf fieldset{border:0;padding:0;margin:12px 0 0}.pf fieldset label{display:inline-block;margin-right:12px;font-weight:400}
+    .pf button{margin-top:16px;background:#163a7a;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer}
+  </style>
+</head>
+<body>
+{% include '_site_header.html' %}
+<main class="pf">
+  <h1>Practice form</h1>
+  <p>This is <b>not</b> a real exam form. Use it to try ArziPilot autofill. Nothing you type here is sent anywhere.</p>
+  <form id="pf" autocomplete="off">
+    <label for="p1">Candidate's Name</label><input id="p1" >
+    <label for="p2">Re-enter Candidate's Name</label><input id="p2" >
+    <label for="p3">Father's Name</label><input id="p3" >
+    <label for="p4">Mother's Name</label><input id="p4" >
+    <label for="p5">Date of Birth</label><input id="p5" type="date">
+    <fieldset><legend>Gender</legend><label><input type="radio" name="gender" value="Male"> Male</label> <label><input type="radio" name="gender" value="Female"> Female</label> <label><input type="radio" name="gender" value="Transgender"> Transgender</label></fieldset>
+    <label for="p6">Category</label><select id="p6"><option value="">-- Select --</option><option>Unreserved (UR)</option><option>EWS</option><option>OBC</option><option>Scheduled Caste (SC)</option><option>Scheduled Tribe (ST)</option></select>
+    <label for="p7">Nationality</label><input id="p7" >
+    <label for="p8">Visible Identification Mark</label><input id="p8" >
+    <label for="p9">Mobile Number</label><input id="p9" type="tel">
+    <label for="p10">Confirm Mobile Number</label><input id="p10" type="tel">
+    <label for="p11">Email ID</label><input id="p11" type="email">
+    <label for="p12">Confirm Email ID</label><input id="p12" type="email">
+    <label for="p13">Permanent Address</label><input id="p13" >
+    <label for="p14">State / UT</label><select id="p14"><option value="">-- Select --</option><option>Bihar</option><option>Delhi</option><option>Gujarat</option><option>Haryana</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option></select>
+    <label for="p15">District</label><input id="p15" >
+    <label for="p16">PIN Code</label><input id="p16" >
+    <label for="p17">Present Address</label><input id="p17" >
+    <label for="p18">Matriculation (10th) Board</label><input id="p18" >
+    <label for="p19">10th Roll Number</label><input id="p19" >
+    <label for="p20">Year of Passing 10th</label><input id="p20" >
+    <label for="p21">Percentage / CGPA in 10th</label><input id="p21" >
+    <label for="p22">Highest Educational Qualification</label><input id="p22" >
+    <label for="p23">Percentage / CGPA in Highest Qualification</label><input id="p23" >
+    <label for="p24">Aadhaar Number (leave blank in practice)</label><input id="p24" >
+    <label for="p25">Password</label><input id="p25" type="password">
+    <label for="p26">Enter Captcha: 7KQ2M</label><input id="p26" >
+    <label><input type="checkbox"> I agree (you tick this yourself)</label>
+    <button type="submit">Submit (practice)</button>
+    <p id="pf-msg" role="status"></p>
+  </form>
+</main>
+{% include '_site_footer.html' %}
+<script>
+document.getElementById('pf').addEventListener('submit', function (e) {
+  e.preventDefault();
+  document.getElementById('pf-msg').textContent = 'Practice only. Nothing was submitted.';
+});
+</script>
+</body>
+</html>
