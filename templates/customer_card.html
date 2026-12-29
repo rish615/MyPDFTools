@@ -17,8 +17,16 @@
   <p class="fh-intro">Type the details once. Then tap <b>Copy</b> and paste into the form.</p>
   <p class="fh-note">These details are not sent to us. They stay on this device. Don't type Aadhaar, OTP or passwords here.</p>
   <section>
-    <label class="cc-save"><input type="checkbox" id="cc-save"> Remember on this device (only on your own phone or computer)</label>
-    <button type="button" class="fh-btn" id="cc-clear">Clear card</button>
+    <h2>Customers (<span id="cc-count">0</span> saved)</h2>
+    <input id="cc-search" type="search" placeholder="Search by name or mobile" aria-label="Search cards" autocomplete="off" style="box-sizing:border-box;width:100%;margin:0 0 10px;padding:10px;font:16px system-ui,sans-serif;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222">
+    <select id="cc-list" aria-label="Choose a card" style="box-sizing:border-box;width:100%;margin:0 0 10px;padding:10px;font:16px system-ui,sans-serif;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222"></select>
+    <button type="button" class="fh-btn" id="cc-new">+ New card</button>
+    <button type="button" class="fh-btn" id="cc-delete">Delete this card</button>
+    <p class="fh-small">Cards save automatically in this browser. They are lost if you clear browser data, so keep a backup. The backup file has personal details, so keep it safe.</p>
+    <button type="button" class="fh-btn" id="cc-backup">Download backup</button>
+    <button type="button" class="fh-btn" id="cc-restore">Restore backup</button>
+    <button type="button" class="fh-btn" id="cc-wipe">Delete all cards</button>
+    <input type="file" id="cc-file" accept=".json,application/json" hidden>
     <p class="fh-small" id="cc-msg" role="status"></p>
   </section>
   <section>
@@ -53,6 +61,6 @@
   </section>
 </main>
 {% include '_site_footer.html' %}
-<script src="/static/js/customer-card.js?v=1" defer></script>
+<script src="/static/js/customer-card.js?v=2" defer></script>
 </body>
 </html>
