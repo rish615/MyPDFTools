@@ -1,33 +1,147 @@
 (function () {
   // Everything stays in this browser. Nothing is sent to the server.
-  var KEY = 'arzi-card';
-  var fields = document.querySelectorAll('[data-k]'), save = document.getElementById('cc-save');
-  var msg = document.getElementById('cc-msg');
+  var KEY = 'arzi-cards', OLD = 'arzi-card';
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = document.querySelectorAll('[data-k]'), msg = $('cc-msg');
+  var list = $('cc-list'), search = $('cc-search');
+  var cards = [], current = newId(), broken = false;
 
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function values() {
     var o = {};
     fields.forEach(function (f) { if (f.value) o[f.dataset.k] = f.value; });
     return o;
   }
+  // Re-read before every change, so a second open tab does not wipe cards.
+  function load() {
+    var raw = localStorage.getItem(KEY);
+    if (raw === null) return [];
+    var a = JSON.parse(raw);
+    if (!Array.isArray(a)) throw new Error('bad');
+    return a;
+  }
+  function write(a) {
+    cards = a;
+    if (broken) return;
+    try { localStorage.setItem(KEY, JSON.stringify(a)); }
+    catch (e) { msg.textContent = 'Could not save. Download a backup now.'; }
+  }
+  function fresh() {
+    if (broken) return cards;
+    try { return load(); } catch (e) { return cards; }
+  }
+  function find(a, id) {
+    for (var i = 0; i < a.length; i++) if (a[i].id === id) return i;
+    return -1;
+  }
+  function label(d) {
+    return (d.name || 'No name') + (d.mobile ? ' · ' + d.mobile : '');
+  }
+  function draw() {
+    var q = search.value.trim().toLowerCase();
+    list.textContent = '';
+    if (find(cards, current) < 0) list.add(new Option('New card', current));
+    cards.forEach(function (c) {
+      var text = label(c.data);
+      if (c.id === current || text.toLowerCase().indexOf(q) >= 0) list.add(new Option(text, c.id));
+    });
+    list.value = current;
+    $('cc-count').textContent = cards.length;
+  }
+  function show(id) {
+    current = id;
+    var i = find(cards, id), d = i < 0 ? {} : cards[i].data;
+    fields.forEach(function (f) { f.value = d[f.dataset.k] || ''; });
+    draw();
+  }
   function store() {
-    try {
-      if (save.checked) localStorage.setItem(KEY, JSON.stringify(values()));
-      else localStorage.removeItem(KEY);
-    } catch (e) { msg.textContent = 'This browser cannot remember the card. Copy still works.'; }
+    var a = fresh(), i = find(a, current), d = values();
+    if (!Object.keys(d).length) { if (i >= 0) a.splice(i, 1); }
+    else if (i < 0) a.push({ id: current, data: d });
+    else a[i].data = d;
+    write(a);
+    draw();
   }
 
   try {
-    var old = JSON.parse(localStorage.getItem(KEY));
+    cards = load();
+    var old = JSON.parse(localStorage.getItem(OLD));
     if (old) {
-      save.checked = true;
-      fields.forEach(function (f) { f.value = old[f.dataset.k] || ''; });
+      cards.push({ id: newId(), data: old });
+      write(cards);
+      localStorage.removeItem(OLD);
     }
-  } catch (e) {}
+  } catch (e) {
+    broken = true;
+    msg.textContent = 'This browser cannot save cards. Copy still works.';
+  }
+  show(cards.length ? cards[cards.length - 1].id : current);
 
   fields.forEach(function (f) { f.addEventListener('input', store); f.addEventListener('change', store); });
-  save.addEventListener('change', function () {
-    store();
-    msg.textContent = save.checked ? 'Saved on this device.' : 'Not saved. It will be gone when you close this page.';
+  list.addEventListener('change', function () { show(list.value); });
+  search.addEventListener('input', function () {
+    var q = search.value.trim().toLowerCase();
+    var hit = q && cards.filter(function (c) { return label(c.data).toLowerCase().indexOf(q) >= 0; });
+    if (hit && hit.length === 1) show(hit[0].id); else draw();
+  });
+  $('cc-new').addEventListener('click', function () {
+    search.value = '';
+    show(newId());
+    msg.textContent = 'New card. Start typing.';
+    $('cc-name').focus();
+  });
+  $('cc-delete').addEventListener('click', function () {
+    if (!confirm('Delete the card of ' + label(values()) + '?')) return;
+    var a = fresh(), i = find(a, current);
+    if (i >= 0) a.splice(i, 1);
+    write(a);
+    search.value = '';
+    show(a.length ? a[a.length - 1].id : newId());
+    msg.textContent = 'Card deleted.';
+  });
+  $('cc-wipe').addEventListener('click', function () {
+    if (!confirm('Delete ALL saved cards from this browser?')) return;
+    broken = false;
+    write([]);
+    search.value = '';
+    show(newId());
+    msg.textContent = 'All cards deleted.';
+  });
+  $('cc-backup').addEventListener('click', function () {
+    var a = fresh();
+    if (!a.length) { msg.textContent = 'There are no cards to back up.'; return; }
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(a)], { type: 'application/json' }));
+    link.download = 'arzipilot-cards-backup.json';
+    document.body.appendChild(link); link.click(); link.remove();
+    msg.textContent = 'Backup of ' + a.length + ' cards downloaded.';
+  });
+  $('cc-restore').addEventListener('click', function () { $('cc-file').click(); });
+  $('cc-file').addEventListener('change', function () {
+    var file = $('cc-file').files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var n = 0;
+      try {
+        var a = fresh();
+        JSON.parse(reader.result).forEach(function (c) {
+          var d = {};
+          fields.forEach(function (f) {
+            var v = c.data[f.dataset.k];
+            if (typeof v === 'string' && v) d[f.dataset.k] = v.slice(0, 300);
+          });
+          if (!Object.keys(d).length) return;
+          var id = String(c.id), i = find(a, id);
+          if (i < 0) { a.push({ id: id, data: d }); n++; }
+        });
+        write(a);
+        show(a.length ? a[a.length - 1].id : newId());
+        msg.textContent = n + ' cards restored. Cards already here were kept as they are.';
+      } catch (e) { msg.textContent = 'That is not an ArziPilot backup file.'; }
+      $('cc-file').value = '';
+    };
+    reader.readAsText(file);
   });
 
   function fallback(text) {
@@ -51,11 +165,4 @@
     });
   });
 
-  document.getElementById('cc-clear').addEventListener('click', function () {
-    if (!confirm('Clear all details on this card?')) return;
-    fields.forEach(function (f) { f.value = ''; });
-    save.checked = false;
-    store();
-    msg.textContent = 'Card cleared.';
-  });
 })();
