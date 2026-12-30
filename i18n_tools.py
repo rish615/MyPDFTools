@@ -267,6 +267,8 @@ TOOLS_I18N = {
                 ["Free, sign-up nahi", "Na account, na watermark."],
             ],
             "faq": [
+                ["Photo size kam kaise kare?", "Photo upload kijiye, KB mein size chuniye ya apna size likhiye, aur chhoti ki gayi photo download kijiye."],
+                ["Signature size kam kaise kare?", "Signature ki saaf photo upload kijiye, form wala size (jaise 10 KB ya 20 KB) chuniye aur download kijiye. Pehle khaali jagah crop karne se madad milti hai."],
                 ["Image ko 50 KB tak kaise laayein?", "Image upload karein, target size mein 50 KB chuniye aur result download karein."],
                 ["Result kis format mein milta hai?", "JPG mein. PNG aur WebP images JPG mein badal jaati hain, isliye transparent hisse thos rang ke ho jaate hain."],
                 ["Meri image theek utne size tak kyun nahi pahunchi?", "Tool image ka aakar badle bina JPG ki quality ghata kar aapke target ke jitna paas ho sake pahunchta hai, isliye bahut badi photo 20 KB jaise bahut chhote target tak nahi pahunch paati. Chhoti image se shuru karne par madad milti hai."],

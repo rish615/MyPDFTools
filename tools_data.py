@@ -82,6 +82,7 @@ TOOLS = [
         ],
         "faq": [
             ("How do I combine PDF files into one?", "Select two or more PDFs, click the merge button, and download the combined file."),
+            ('How do I merge marksheets into one PDF?', 'Save each marksheet as a PDF, select them all here, check the order, and click the merge button. If your marksheets are photos, use JPG to PDF instead.'),
             ("In what order are the files merged?", "In the order they appear in the list on the page after you select them."),
             ("Does merging reduce quality?", "No. Pages are copied across as they are, so text and images are not re-compressed. If the merged file is too large to upload somewhere, use Compress PDF afterwards."),
         ],
@@ -183,6 +184,7 @@ TOOLS = [
         ],
         "faq": [
             ("How do I compress a PDF to 100 KB?", "Upload your PDF, choose 100 KB as the target size, click compress, and download the result."),
+            ('Can I compress a PDF to 200 KB or 500 KB?', 'Yes. Choose 200 KB or 500 KB as the target size, or enter your own size in KB, then compress and download.'),
             ("What if the target size can't be reached?", "The result page tells you when the exact target could not be reached without damaging quality. Choose a slightly larger target and try again."),
             ("Will the text still be selectable after compression?", "If your PDF can be made smaller without changing its pages, text stays selectable. When more shrinking is needed, pages are converted to compressed images, so text may no longer be selectable."),
             ("What is the smallest target size I can choose?", "10 KB."),
@@ -209,6 +211,8 @@ TOOLS = [
         ],
         "faq": [
             ("How do I reduce an image to 50 KB?", "Upload your image, choose 50 KB as the target size, and download the result."),
+            ('Can I reduce photo size to 15 KB, 30 KB or 40 KB?', 'Yes. Choose Custom as the target size and type the number of KB your form asks for.'),
+            ('How do I reduce signature size?', 'Upload a picture of your signature, choose the size in KB your form asks for, such as 10 KB or 20 KB, and download the result. Cropping away empty space first helps.'),
             ("What format is the result?", "JPG. PNG and WebP images are converted to JPG, so any transparent areas become solid."),
             ("Why is my image smaller in pixels than before?", "The tool lowers the JPG quality first. If that is not enough to get at or below your target, it also shrinks the picture's dimensions step by step. For very small targets such as 10 KB or 20 KB, a large photo may end up noticeably smaller. Starting from a smaller image helps."),
         ],
@@ -234,6 +238,7 @@ TOOLS = [
         ],
         "faq": [
             ("How do I resize a photo to 200 x 230 pixels?", "Upload the photo, type 200 for the width and 230 for the height, choose how it should fit, and download the result."),
+            ('What is 3.5 x 4.5 cm in pixels?', 'At 300 DPI it is about 413 x 531 pixels. Tap the 413 x 531 px size to use it. If your form gives its own pixel size, use that instead.'),
             ("What is the difference between fit, crop and stretch?", "Fit keeps the whole picture and adds white edges if the shape is different. Crop fills the whole size and cuts off the edges. Stretch fills the whole size but can make the picture look squashed."),
             ("Can I also keep the file under a size in KB?", "Yes. Type a limit such as 50 in the KB box. The tool lowers the JPG quality to get under it without changing the pixel size. If that is not possible, it tells you."),
             ("What format is the result?", "A JPG. PNG and WebP pictures are converted to JPG, so any transparent areas become white."),
@@ -934,12 +939,51 @@ def related_tools(tool):
     ]
 
 
+# Related links under each tool, worded the way people search. Only existing pages.
+_PDF_LINKS = [
+    ("PDF compress to 100 KB", "/compress-pdf-to-100kb"),
+    ("PDF compress to 50 KB", "/compress-pdf-to-50kb"),
+    ("PDF compress to 20 KB", "/compress-pdf-to-20kb"),
+    ("PDF size reducer: 200 KB, 500 KB or any size", "/compress-pdf"),
+    ("Merge marksheets into one PDF", "/merge-pdf"),
+    ("PDF to JPG converter", "/pdf-to-jpg"),
+]
+_PHOTO_LINKS = [
+    ("Reduce photo size to 20 KB", "/compress-image-to-20kb"),
+    ("Reduce signature size to 10 KB", "/compress-image-to-10kb"),
+    ("Photo size in KB: 50 KB", "/compress-image-to-50kb"),
+    ("Photo size in KB: 100 KB", "/compress-image-to-100kb"),
+    ("Reduce photo to 15, 30 or 40 KB", "/compress-image"),
+    ("Photo resizer in pixels (3.5 x 4.5 cm)", "/resize-image"),
+]
+_HINGLISH_LINKS = [
+    ("PDF size kam kare to 100KB", "/hinglish/compress-pdf-to-100kb"),
+    ("PDF ka size 50KB kaise kare", "/hinglish/compress-pdf-to-50kb"),
+    ("PDF ka size 20KB kaise kare", "/hinglish/compress-pdf-to-20kb"),
+    ("PDF ka size kam kaise kare", "/hinglish/compress-pdf"),
+    ("Photo size kam kaise kare", "/hinglish/compress-image"),
+    ("Marksheet PDF ko ek file mein jodein", "/hinglish/merge-pdf"),
+]
+SEARCH_LINKS = {}
+for _s in ["compress-pdf", "compress-pdf-to-100kb", "compress-pdf-to-50kb", "compress-pdf-to-20kb",
+           "merge-pdf", "pdf-to-jpg", "jpg-to-pdf"]:
+    SEARCH_LINKS[_s] = _PDF_LINKS
+for _s in ["compress-image", "compress-image-to-10kb", "compress-image-to-20kb",
+           "compress-image-to-50kb", "compress-image-to-100kb", "resize-image"]:
+    SEARCH_LINKS[_s] = _PHOTO_LINKS
+for _s in ["compress-pdf", "compress-pdf-to-100kb", "compress-pdf-to-50kb", "compress-pdf-to-20kb",
+           "merge-pdf", "compress-image"]:
+    SEARCH_LINKS["hinglish/" + _s] = _HINGLISH_LINKS
+
+
 def prepare_tool(tool):
     """Everything the templates need for one tool, in a plain dict."""
     data = dict(tool)
     data["url"] = tool_url(tool)
     data["faq_all"] = faq_for(tool)
     data["related_tools"] = related_tools(tool)
+    data["search_links"] = [(text, url) for text, url in SEARCH_LINKS.get(tool["slug"], [])
+                            if url != data["url"]]
     data["h1"] = tool.get("h1", tool["name"])
     data.setdefault("base_slug", tool["slug"])
     return data

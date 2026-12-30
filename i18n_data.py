@@ -219,6 +219,7 @@ LOCALES = {
                     ["Free, sign-up nahi", "Na account chahiye, na watermark lagta hai."],
                 ],
                 "faq": [
+                    ["PDF ka size kam kaise kare 200KB ya 500KB tak?", "PDF upload kijiye, 200 KB ya 500 KB chuniye (ya apna size likhiye), phir chhoti ki gayi file download kijiye."],
                     ["PDF ka size kam kaise karein?", "Yahan PDF upload karein, maximum size chuniye, PDF chhoti karein dabayein aur nayi file download karein."],
                     ["Kya chhoti karne par quality girti hai?", "Bahut chhote size par thodi quality gir sakti hai. Text wali PDF aam taur par theek rehti hai, photo wali thodi dhundhli ho sakti hai."],
                     ["Target size tak na pahunche toh?", "Result page bata deta hai ki size tak pahunch paaye ya nahi. Pages kam karke ya thoda bada size chunkar dobara koshish karein."],
@@ -249,6 +250,7 @@ LOCALES = {
                     ["Free, sign-up nahi", "Na account, na watermark."],
                 ],
                 "faq": [
+                    ["PDF size kam kare to 100KB: kaise?", "PDF upload kijiye, 100 KB pehle se chuna hua hai, button dabayein aur nayi file download kijiye."],
                     ["PDF ko 100 KB se chhota kaise karein?", "Is page par PDF upload karein, 100 KB selected rehne dein, PDF chhoti karein dabayein aur download karein."],
                     ["Kya 100 KB par bhi PDF padhne layak rahegi?", "Text wale document aur simple scan ke liye aam taur par haan. Bahut saari photo wali file thodi dhundhli dikh sakti hai."],
                     ["Agar phir bhi 100 KB se badi rahe toh?", "Result page batayega. Pages kam karein, kam resolution par scan karein, ya form ijazat de toh 200 KB chuniye."],
