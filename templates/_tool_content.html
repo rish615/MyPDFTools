@@ -24,6 +24,15 @@
     </details>
     {% endfor %}
 
+    {% if tool.search_links %}
+    <h2>{% if loc %}Isse jude pages{% else %}Related pages{% endif %}</h2>
+    <ul class="tc-searches">
+      {% for text, url in tool.search_links %}
+      <li><a href="{{ url }}">{{ text }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
     <h2>{% if loc %}{{ loc.ui.more }}{% else %}More PDF tools{% endif %}</h2>
     <div class="tc-related">
       {% for r in tool.related_tools %}
