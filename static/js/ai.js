@@ -9,6 +9,8 @@
     "Photo ko 20 KB me karo",
     "Resize photo to 200 x 230 pixels, under 50 KB",
     "Add my signature at the bottom right",
+    "Is scan ka Hindi text nikalo",
+    "Join my photo and signature",
     "Crop 10 mm from the bottom",
     "इस PDF के पेज 2 और 3 हटाओ"
   ];
