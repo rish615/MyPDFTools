@@ -10,6 +10,9 @@
   function values() {
     var o = {};
     fields.forEach(function (f) { if (f.value) o[f.dataset.k] = f.value; });
+    var x = {};
+    document.querySelectorAll('[data-x]').forEach(function (f) { if (f.value) x[f.dataset.x] = f.value; });
+    if (Object.keys(x).length) o.extra = x;
     return o;
   }
   // Re-read before every change, so a second open tab does not wipe cards.
@@ -29,6 +32,21 @@
   function fresh() {
     if (broken) return cards;
     try { return load(); } catch (e) { return cards; }
+  }
+  // Answers to questions that have no box of their own on the card.
+  function addExtra(question, answer) {
+    var all = document.querySelectorAll('[data-x]');
+    for (var i = 0; i < all.length; i++) if (all[i].dataset.x === question) { all[i].value = answer; return; }
+    var row = document.createElement('div'), l = document.createElement('label'), f = document.createElement('input'), b = document.createElement('button');
+    row.className = 'cc-row';
+    l.textContent = question; f.id = 'cc-x' + all.length; l.htmlFor = f.id;
+    f.dataset.x = question; f.value = answer; f.autocomplete = 'off';
+    b.type = 'button'; b.textContent = 'Copy';
+    f.addEventListener('input', store);
+    wireCopy(b);
+    row.appendChild(l); row.appendChild(f); row.appendChild(b);
+    $('cc-extra').appendChild(row);
+    $('cc-extra-box').hidden = false;
   }
   function find(a, id) {
     for (var i = 0; i < a.length; i++) if (a[i].id === id) return i;
@@ -52,6 +70,9 @@
     current = id;
     var i = find(cards, id), d = i < 0 ? {} : cards[i].data;
     fields.forEach(function (f) { f.value = d[f.dataset.k] || ''; });
+    $('cc-extra').textContent = '';
+    $('cc-extra-box').hidden = true;
+    Object.keys(d.extra || {}).forEach(function (q) { addExtra(q, d.extra[q]); });
     draw();
   }
   function store() {
@@ -131,6 +152,11 @@
             var v = c.data[f.dataset.k];
             if (typeof v === 'string' && v) d[f.dataset.k] = v.slice(0, 300);
           });
+          var x = {};
+          Object.keys(c.data.extra || {}).slice(0, 50).forEach(function (q) {
+            if (typeof c.data.extra[q] === 'string') x[q.slice(0, 120)] = c.data.extra[q].slice(0, 300);
+          });
+          if (Object.keys(x).length) d.extra = x;
           if (!Object.keys(d).length) return;
           var id = String(c.id), i = find(a, id);
           if (i < 0) { a.push({ id: id, data: d }); n++; }
@@ -151,7 +177,15 @@
     t.remove();
     return ok;
   }
-  document.querySelectorAll('.cc-row button').forEach(function (b) {
+  // The ArziPilot extension sends new answers this way.
+  document.addEventListener('arzi-extra', function (e) {
+    try {
+      var x = JSON.parse(e.detail);
+      Object.keys(x).forEach(function (q) { addExtra(q, String(x[q])); });
+      store();
+    } catch (err) {}
+  });
+  function wireCopy(b) {
     b.addEventListener('click', function () {
       var text = b.previousElementSibling.value;
       if (!text) { msg.textContent = ''; b.previousElementSibling.focus(); return; }
@@ -163,6 +197,7 @@
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
       else done(fallback(text));
     });
-  });
+  }
+  document.querySelectorAll('.cc-row button').forEach(function (b) { if (!b.closest('#cc-extra')) wireCopy(b); });
 
 })();
