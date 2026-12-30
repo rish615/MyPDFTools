@@ -8,6 +8,7 @@ FROM python:3.11-slim
 #   and slower to build, so only the specific apps are installed here)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
+    tesseract-ocr-hin \
     libreoffice-writer \
     libreoffice-calc \
     libreoffice-impress \
