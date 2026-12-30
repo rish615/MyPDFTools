@@ -38,7 +38,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from flask import Response, abort, jsonify, render_template, request, send_file
 from PIL import Image
@@ -165,6 +165,9 @@ OPS = {
     "ocr":            {"mode": "ocr", "needs": "pdf", "out": "pdf"},
     "merge":          {"mode": "merge", "needs": "pdf", "out": "pdf"},
     "images_to_pdf":  {"mode": "images", "needs": "image", "out": "pdf"},
+    "clean_signature": {"mode": "one_picture", "needs": "image", "out": "image"},
+    "photo_name_date": {"mode": "one_picture", "needs": "image", "out": "image"},
+    "join_photo_signature": {"mode": "join", "needs": "image", "out": "image"},
 }
 HEAVY = {"compress_pdf", "word_to_pdf", "excel_to_pdf", "ppt_to_pdf",
          "pdf_to_word", "pdf_to_excel", "pdf_to_ppt", "pdf_to_images",
@@ -245,6 +248,8 @@ def clean_step(raw):
         args["height"] = int(_num(given.get("height"), 10, 5000, "the height in pixels"))
         if given.get("max_kb") not in (None, "", 0):
             args["max_kb"] = int(_num(given.get("max_kb"), 5, 10_000_000, "the size limit in KB"))
+        if given.get("fit"):
+            args["fit"] = True
     elif op == "rotate":
         angle = int(_num(given.get("angle", 90), -270, 270, "the rotation angle"))
         angle = angle % 360
@@ -293,6 +298,24 @@ def clean_step(raw):
             args["text"] = text
     elif op == "ocr":
         args["as"] = "text" if given.get("as") == "text" else "pdf"
+        if given.get("lang") == "hin":
+            args["lang"] = "hin"
+    elif op == "photo_name_date":
+        name = " ".join(str(given.get("name") or "").split())
+        day = str(given.get("date") or "").strip()
+        if day.lower() == "today":
+            day = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d-%m-%Y")
+        if not name and not day:
+            raise PlanError("What name and date should I write under the photo?")
+        if len(name) > 40 or len(day) > 20:
+            raise PlanError("Keep the name under 40 characters and the date under 20.")
+        try:
+            (name + day).encode("latin-1")
+        except UnicodeEncodeError:
+            raise PlanError("Under a photo I can write English letters and numbers only. Type the name in English.")
+        args["name"], args["date"] = name, day
+    elif op == "join_photo_signature":
+        args["clean_signature"] = bool(given.get("clean_signature"))
     elif op == "merge":
         order = given.get("order")
         if isinstance(order, list) and order:
@@ -308,7 +331,8 @@ def describe_step(step):
         "compress_image": lambda: f"Compress the picture to about {args['target_kb']} KB",
         "rearrange": lambda: f"Put the pages in this order: {args['order']}",
         "resize_image": lambda: f"Resize the picture to {args['width']} x {args['height']} pixels"
-                                + (f", under {args['max_kb']} KB" if args.get("max_kb") else ""),
+                                + (f", under {args['max_kb']} KB" if args.get("max_kb") else "")
+                                + (" (whole picture, white edges)" if args.get("fit") else ""),
         "crop": lambda: "Crop " + ", ".join(f"{args[k]:g} mm from the {k}" for k in ("top", "bottom", "left", "right") if args[k]),
         "pdf_to_pdfa": lambda: "Convert to PDF/A",
         "lock": lambda: "Lock the PDF with your password",
@@ -317,8 +341,13 @@ def describe_step(step):
                             + (f"page {args['pages']}" if args.get("pages") else "every page"),
         "sign": lambda: f"Put your signature at the {args['position'].replace('-', ' ')} of "
                         + (f"page {args['pages']}" if args.get("pages") else "the last page"),
-        "ocr": lambda: "Read the scan and give the text as a .txt file" if args["as"] == "text"
-                       else "Read the scan so its words can be searched and copied",
+        "ocr": lambda: ("Read the Hindi scan" if args.get("lang") == "hin" else "Read the scan")
+                       + (" and give the text as a .txt file" if args["as"] == "text"
+                          else " so its words can be searched and copied"),
+        "clean_signature": lambda: "Clean the signature: dark ink on plain white",
+        "photo_name_date": lambda: "Write " + " and ".join(x for x in (args["name"], args["date"]) if x) + " under the photo",
+        "join_photo_signature": lambda: "Put the photo and signature in one picture"
+                                        + (" (signature cleaned)" if args["clean_signature"] else ""),
         "split": lambda: f"Keep only page{'s' if not args['pages'].isdigit() else ''} {args['pages']}",
         "remove_pages": lambda: f"Remove page{'s' if not args['pages'].isdigit() else ''} {args['pages']}",
         "rotate": lambda: f"Rotate {'pages ' + args['pages'] if args.get('pages') else 'all pages'} by {args['angle']}\u00b0",
@@ -344,7 +373,7 @@ def describe_step(step):
 # An item is {"name", "kind", "pages", "data"}; data is None when simulating.
 # ---------------------------------------------------------------------------
 
-_SUFFIX_RE = re.compile(r"(_(edited|rotated|numbered|watermarked|pages|locked|unlocked|signed|searchable|PDFA|\d+KB))+$")
+_SUFFIX_RE = re.compile(r"(_(edited|rotated|numbered|watermarked|pages|locked|unlocked|signed|searchable|PDFA|clean|named|joined|\d+KB))+$")
 
 
 def _stem(name):
@@ -380,6 +409,9 @@ def _out_name(op, args, source_name):
         "pdf_to_images": lambda: f"{stem}_pages.zip",
         "merge": lambda: "merged.pdf",
         "images_to_pdf": lambda: "images.pdf",
+        "clean_signature": lambda: f"{stem}_clean.jpg",
+        "photo_name_date": lambda: f"{stem}_named.jpg",
+        "join_photo_signature": lambda: "photo_signature_joined.jpg",
     }[op]()
 
 
@@ -415,6 +447,17 @@ def run_steps(items, steps, perform):
                 if items[i].get("locked") and op != "unlock":
                     raise PlanError(f"Step {number}: that PDF is password-locked. Unlock it first.")
                 items[i] = perform(op, args, [items[i]], number)
+        elif spec["mode"] == "one_picture":
+            found = _targets(items, "image", args.get("file"), number)
+            if len(found) != 1:
+                raise PlanError("Which picture do you mean? Say file 1 or file 2.")
+            items[found[0]] = perform(op, args, [items[found[0]]], number)
+        elif spec["mode"] == "join":
+            pictures = [i for i, it in enumerate(items) if it["kind"] == "image"]
+            if len(pictures) != 2:
+                raise PlanError("To join them, add two pictures: your photo and your signature.")
+            made = perform(op, args, [items[i] for i in pictures], number)
+            items = _combine(items, set(pictures), made)
         elif spec["mode"] == "sign":
             pictures = [i for i, it in enumerate(items) if it["kind"] == "image"]
             if len(pictures) != 1:
@@ -519,7 +562,7 @@ or, when the request cannot be done with these operations, or you need one more 
 Operations (args in braces):
 - compress_pdf {"target_kb": number >= 10}   make a PDF about that many KB
 - compress_image {"target_kb": number >= 5}  make a picture (JPG/PNG/WebP) about that many KB
-- resize_image {"width": px, "height": px, "max_kb": optional}  exact pixel size (crops the edges to fit)
+- resize_image {"width": px, "height": px, "max_kb": optional, "fit": optional true}  exact pixel size (crops the edges; "fit": true keeps the whole picture with white edges, always use it for signatures)
 - rearrange {"order": "3,1,2"}               new page order, listing EVERY page once; "5-1" means reversed
 - merge {"order": [file numbers]}            join PDFs into one; "order" is optional and uses file numbers
 - images_to_pdf {}                           put all pictures into one PDF
@@ -534,7 +577,10 @@ Operations (args in braces):
 - crop {"top": mm, "bottom": mm, "left": mm, "right": mm}   cut edges; give only the sides to cut
 - pdf_to_pdfa {}                             archive format
 - lock {}                                    password-protect; unlock {} removes a password. NEVER ask for or include a password: the site asks for it on the next screen. Lock must be the LAST step; unlock must be the FIRST.
-- ocr {"as": "pdf|text"}                     read a scanned PDF or photo (English, max 5 pages): "pdf" = searchable PDF, "text" = .txt file
+- ocr {"as": "pdf|text", "lang": "eng|hin"}  read a scanned PDF or photo (max 5 pages): "pdf" = searchable PDF, "text" = .txt file. Use "lang": "hin" only if the visitor says the scan is in Hindi (it also reads English). Writing in Hinglish does not mean the scan is Hindi.
+- clean_signature {}                         make a signature photo dark ink on plain white. With two pictures, give "file".
+- photo_name_date {"name": "...", "date": "DD-MM-YYYY or today"}  write name and date on a white strip under a passport photo. Use only what the visitor gave, name in English letters. If they ask for this without a name or date, ask for it. Do not resize_image afterwards. With two pictures, give "file".
+- join_photo_signature {"clean_signature": true|false}  one picture with the photo on top and the signature below (needs exactly two pictures)
 - sign {"position": "bottom-right|...", "pages": "optional", "size": "small|medium|large"}  put the signature PHOTO (a second uploaded image) on the PDF; default is the last page, bottom right. If there is no image file, ask them to add a photo of their signature.
 - add_text {"text": "max 100 plain English characters", "position": "bottom-center|...", "pages": "optional"}  write a line on the page; use only the visitor's own words
 "[hidden]" in a request is a word kept private; never ask about it.
@@ -1029,7 +1075,8 @@ class Runner:
         def fail(text):
             raise PlanError(f"Step {number} ({describe_step({'op': op, 'args': args})}) did not work: {text}")
 
-        if op in ("lock", "unlock", "sign", "add_text", "ocr"):
+        if op in ("lock", "unlock", "sign", "add_text", "ocr",
+                  "clean_signature", "photo_name_date", "join_photo_signature"):
             try:
                 if op == "lock":
                     result = ai_extra.lock(blob, self.passwords[number])
@@ -1037,8 +1084,16 @@ class Runner:
                 elif op == "unlock":
                     result = ai_extra.unlock(blob, self.passwords[number])
                 elif op == "ocr":
-                    result = ai_extra.ocr(blob, source["kind"] == "pdf", args["as"] == "text")
-                    self.notes.append(f"{out_name}: scan reading is not perfect (English only), so please check it.")
+                    hindi = args.get("lang") == "hin"
+                    result = ai_extra.ocr(blob, source["kind"] == "pdf", args["as"] == "text", hindi)
+                    self.notes.append(f"{out_name}: scan reading is not perfect, so please check every word."
+                                      + ("" if hindi else " If the scan is in Hindi, start over and ask for Hindi text."))
+                elif op == "clean_signature":
+                    result = ai_extra.clean_signature(blob)
+                elif op == "photo_name_date":
+                    result = ai_extra.name_and_date(blob, args["name"], args["date"])
+                elif op == "join_photo_signature":
+                    result = ai_extra.join_photo_signature(blob, inputs[1]["data"], args["clean_signature"])
                 else:
                     total = _pdf_pages(blob)
                     default = [total] if op == "sign" else range(1, total + 1)
@@ -1081,7 +1136,7 @@ class Runner:
             elif op == "resize_image":
                 status, body, cd, mime = self._post("/resize-image-action", {"file": [(blob, upload_name)]},
                                                     {"width": str(args["width"]), "height": str(args["height"]),
-                                                     "mode": "crop", "max_kb": str(args.get("max_kb", ""))})
+                                                     "mode": "fit" if args.get("fit") else "crop", "max_kb": str(args.get("max_kb", ""))})
             elif op == "crop":
                 status, body, cd, mime = self._post("/crop-pdf-action", {"file": [(blob, upload_name)]},
                                                     {k: str(args[k]) for k in ("top", "bottom", "left", "right")})

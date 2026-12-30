@@ -8,7 +8,7 @@ import io
 import time
 
 import pikepdf
-from PIL import Image, ImageChops, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
@@ -112,23 +112,93 @@ def add_text(data, text, pages, position):
     return _stamp(data, pages, draw)
 
 
+# ---------------------------------------------------------------- photos for forms
+
+def _open_photo(data):
+    with Image.open(io.BytesIO(data)) as opened:
+        picture = ImageOps.exif_transpose(opened).convert("RGBA")
+    picture.thumbnail((1600, 1600))
+    white = Image.new("RGBA", picture.size, "white")        # see-through parts become white
+    return Image.alpha_composite(white, picture).convert("RGB")
+
+
+def _jpg(picture):
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+def _on_white(data):
+    """The signature alone, dark on plain white, with a small border."""
+    ink = signature_from_photo(data)
+    pad = max(6, ink.width // 20)
+    sheet = Image.new("RGB", (ink.width + 2 * pad, ink.height + 2 * pad), "white")
+    sheet.paste(ink, (pad, pad), ink)
+    return sheet
+
+
+def clean_signature(data):
+    return _jpg(_on_white(data))
+
+
+def name_and_date(data, name, date):
+    """Adds a white strip under the photo with the name and date. The photo itself is not covered."""
+    photo = _open_photo(data)
+    lines = [line for line in (name, date) if line]
+    size = max(12, photo.width // 12)
+    measure = ImageDraw.Draw(photo)
+    while size > 9 and max(measure.textlength(t, font=ImageFont.load_default(size)) for t in lines) > photo.width * 0.94:
+        size -= 1
+    font = ImageFont.load_default(size)
+    step = int(size * 1.3)
+    sheet = Image.new("RGB", (photo.width, photo.height + step * len(lines) + size // 2), "white")
+    sheet.paste(photo, (0, 0))
+    pen = ImageDraw.Draw(sheet)
+    for index, line in enumerate(lines):
+        pen.text((photo.width / 2, photo.height + size // 4 + step * index + step / 2), line,
+                 font=font, fill="black", anchor="mm")
+    return _jpg(sheet)
+
+
+def join_photo_signature(first, second, clean):
+    """Photo on top, signature below. The wider of the two pictures is taken as the signature."""
+    pictures = [_open_photo(first), _open_photo(second)]
+    raw = [first, second]
+    sign_at = 0 if pictures[0].width / pictures[0].height > pictures[1].width / pictures[1].height else 1
+    photo = pictures[1 - sign_at]
+    signature = _on_white(raw[sign_at]) if clean else pictures[sign_at]
+    width = photo.width
+    height = max(1, round(signature.height * width / signature.width))
+    limit = max(1, photo.height // 2)
+    signature = ImageOps.pad(signature, (width, min(height, limit)), color="white")
+    gap = max(4, width // 40)
+    sheet = Image.new("RGB", (width, photo.height + gap + signature.height), "white")
+    sheet.paste(photo, (0, 0))
+    sheet.paste(signature, (0, photo.height + gap))
+    return _jpg(sheet)
+
+
 # ---------------------------------------------------------------- OCR
 
-def _read_picture(image, textonly_pdf, seconds_left):
+def _read_picture(image, textonly_pdf, seconds_left, lang="eng"):
     import pytesseract
     from pdf_tools import ocr_engine      # noqa: F401  (sets the Windows path)
+    if "hin" in lang and "hin" not in pytesseract.get_languages():
+        raise JobError("Hindi reading is not switched on at the server yet.")
     try:
         if textonly_pdf:
             return pytesseract.image_to_pdf_or_hocr(
-                image, extension="pdf", config="-c textonly_pdf=1 --dpi %d" % OCR_DPI, timeout=seconds_left)
-        return pytesseract.image_to_string(image, timeout=seconds_left)
+                image, lang=lang, extension="pdf", config="-c textonly_pdf=1 --dpi %d" % OCR_DPI, timeout=seconds_left)
+        return pytesseract.image_to_string(image, lang=lang, timeout=seconds_left)
     except RuntimeError:
         raise JobError("Reading this scan is taking too long for the free server. Try one or two pages at a time.")
 
 
-def ocr(data, is_pdf, as_text):
+def ocr(data, is_pdf, as_text, hindi=False):
     """A searchable PDF (the page looks the same, the words can be selected) or plain text."""
     started = time.time()
+    lang = "eng+hin" if hindi else "eng"
+    missing = "I could not find any readable %s text." % ("Hindi or English" if hindi else "English")
     if not is_pdf:
         with Image.open(io.BytesIO(data)) as opened:
             picture = ImageOps.exif_transpose(opened).convert("RGB")
@@ -136,10 +206,10 @@ def ocr(data, is_pdf, as_text):
         if not as_text:      # turn the picture into a one-page PDF first
             page = io.BytesIO()
             picture.save(page, "PDF", resolution=OCR_DPI)
-            return ocr(page.getvalue(), True, False)
-        text = _read_picture(picture, False, OCR_TIME_BUDGET).strip()
+            return ocr(page.getvalue(), True, False, hindi)
+        text = _read_picture(picture, False, OCR_TIME_BUDGET, lang).strip()
         if not text:
-            raise JobError("I could not find any readable English text.")
+            raise JobError(missing)
         return text.encode("utf-8")
 
     import fitz
@@ -156,12 +226,12 @@ def ocr(data, is_pdf, as_text):
         pixels = document[index].get_pixmap(dpi=OCR_DPI)
         with Image.open(io.BytesIO(pixels.tobytes("png"))) as opened:
             picture = opened.convert("L")
-        text = _read_picture(picture, False, left) if as_text else None
+        text = _read_picture(picture, False, left, lang) if as_text else None
         if as_text:
             found.append(text.strip())
             words += len(text.split())
             continue
-        layer = PdfReader(io.BytesIO(_read_picture(picture, True, left))).pages[0]
+        layer = PdfReader(io.BytesIO(_read_picture(picture, True, left, lang))).pages[0]
         words += len((layer.extract_text() or "").split())
         page.transfer_rotation_to_content()
         box = page.cropbox
@@ -169,7 +239,7 @@ def ocr(data, is_pdf, as_text):
         sy = float(box.height) / float(layer.mediabox.height)
         page.merge_transformed_page(layer, (sx, 0, 0, sy, float(box.left), float(box.bottom)))
     if not words:
-        raise JobError("I could not find any readable English text.")
+        raise JobError(missing)
     if as_text:
         return "\n\n".join(f"--- Page {n} ---\n{t}" for n, t in enumerate(found, 1)).encode("utf-8")
     out = io.BytesIO()
