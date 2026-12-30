@@ -19,7 +19,7 @@
 {% include '_site_header.html' %}
 <main class="pf">
   <h1>Practice form</h1>
-  <p>This is <b>not</b> a real exam form. Use it to try ArziPilot autofill. Nothing you type here is sent anywhere.</p>
+  <p>This is <b>not</b> a real exam form. Use it to try ArziPilot autofill. Nothing you type or attach here is sent anywhere. The sizes below are only for practice.</p>
   <form id="pf" autocomplete="off">
     <label for="p1">Candidate's Name</label><input id="p1" >
     <label for="p2">Re-enter Candidate's Name</label><input id="p2" >
@@ -52,6 +52,8 @@
     <label for="p24">Aadhaar Number (leave blank in practice)</label><input id="p24" >
     <label for="p25">Password</label><input id="p25" type="password">
     <label for="p26">Enter Captcha: 7KQ2M</label><input id="p26" >
+    <label for="d1">Upload Signature (JPG, 140 x 60 pixels, 10 to 20 KB)</label><input id="d1" type="file" accept="image/jpeg"><p class="pf-doc"></p>
+    <label for="d2">Upload Photograph (JPG, 20 to 50 KB)</label><input id="d2" type="file" accept="image/jpeg"><p class="pf-doc"></p>
     <label><input type="checkbox"> I agree (you tick this yourself)</label>
     <button type="submit">Submit (practice)</button>
     <p id="pf-msg" role="status"></p>
@@ -59,6 +61,21 @@
 </main>
 {% include '_site_footer.html' %}
 <script>
+// Shows what got attached, so the size can be checked.
+document.querySelectorAll('#pf input[type=file]').forEach(function (f) {
+  f.addEventListener('change', function () {
+    var out = f.nextElementSibling, file = f.files[0];
+    out.textContent = '';
+    if (!file) return;
+    var img = new Image();
+    img.style.cssText = 'display:block;max-width:200px;max-height:160px;border:1px solid #ccc;margin-bottom:4px';
+    img.onload = function () {
+      out.appendChild(img);
+      out.appendChild(document.createTextNode((file.size / 1024).toFixed(1) + ' KB, ' + img.naturalWidth + ' x ' + img.naturalHeight + ' pixels'));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+});
 document.getElementById('pf').addEventListener('submit', function (e) {
   e.preventDefault();
   document.getElementById('pf-msg').textContent = 'Practice only. Nothing was submitted.';

@@ -59,6 +59,15 @@
     <div class="cc-row"><label for="cc-highest">Highest qualification</label><input id="cc-highest" data-k="highest" autocomplete="off" ><button type="button">Copy</button></div>
     <div class="cc-row"><label for="cc-marks">Its percentage or CGPA</label><input id="cc-marks" data-k="marks" autocomplete="off" ><button type="button">Copy</button></div>
   </section>
+  <section>
+    <h2>Signature and photo</h2>
+    <p class="fh-small">Add them once. ArziPilot resizes them to the form's limit and attaches them. A live photo must still be taken by the customer. These also stay on this device.</p>
+    <div id="cc-docs">
+      <p><label for="cc-doc-signature"><b>Signature</b> (JPG or PNG)</label><br><input type="file" id="cc-doc-signature" data-doc="signature" accept="image/jpeg,image/png"><br><img alt="Saved signature" hidden style="max-width:220px;max-height:120px;border:1px solid #ccc;background:#fff;margin:6px 0"><br><button type="button" class="fh-btn" hidden>Remove signature</button></p>
+      <p><label for="cc-doc-photo"><b>Photo</b> (JPG or PNG)</label><br><input type="file" id="cc-doc-photo" data-doc="photo" accept="image/jpeg,image/png"><br><img alt="Saved photo" hidden style="max-width:140px;max-height:180px;border:1px solid #ccc;margin:6px 0"><br><button type="button" class="fh-btn" hidden>Remove photo</button></p>
+    </div>
+    <p class="fh-small" id="cc-doc-msg" role="status"></p>
+  </section>
   <section id="cc-extra-box" hidden>
     <h2>Other answers from forms</h2>
     <div id="cc-extra"></div>
@@ -66,6 +75,6 @@
   </section>
 </main>
 {% include '_site_footer.html' %}
-<script src="/static/js/customer-card.js?v=3" defer></script>
+<script src="/static/js/customer-card.js?v=4" defer></script>
 </body>
 </html>
