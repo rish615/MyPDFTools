@@ -74,15 +74,88 @@
     $('cc-extra-box').hidden = true;
     Object.keys(d.extra || {}).forEach(function (q) { addExtra(q, d.extra[q]); });
     draw();
+    if (typeof drawDocs === 'function' && docInputs) drawDocs();
   }
   function store() {
     var a = fresh(), i = find(a, current), d = values();
-    if (!Object.keys(d).length) { if (i >= 0) a.splice(i, 1); }
+    if (!Object.keys(d).length) { if (i >= 0) { a.splice(i, 1); putDocs(current, {}).then(drawDocs, function () {}); } }
     else if (i < 0) a.push({ id: current, data: d });
     else a[i].data = d;
     write(a);
     draw();
   }
+
+  // Pictures are too big for localStorage, so they go in the browser's own database.
+  var dbp;
+  function db(mode, run) {
+    dbp = dbp || new Promise(function (ok, no) {
+      var r = indexedDB.open('arzi-docs', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('docs'); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = function () { no(r.error); };
+    });
+    return dbp.then(function (d) {
+      return new Promise(function (ok, no) {
+        var t = d.transaction('docs', mode), req = run(t.objectStore('docs'));
+        t.oncomplete = function () { ok(req && req.result); };
+        t.onerror = t.onabort = function () { no(t.error); };
+      });
+    });
+  }
+  function getDocs(id) { return db('readonly', function (s) { return s.get(id); }).then(function (d) { return d || {}; }); }
+  function putDocs(id, d) {
+    return db('readwrite', function (s) { return Object.keys(d).length ? s.put(d, id) : s.delete(id); });
+  }
+  var docInputs = document.querySelectorAll('[data-doc]'), docMsg = $('cc-doc-msg');
+  function drawDocs() {
+    var id = current;
+    function paint(d) {
+      if (id !== current) return;
+      docInputs.forEach(function (f) {
+        var box = f.parentElement, img = box.querySelector('img'), src = d[f.dataset.doc];
+        f.value = '';
+        img.hidden = box.querySelector('button').hidden = !src;
+        if (src) img.src = src; else img.removeAttribute('src');
+      });
+    }
+    paint({});
+    docMsg.textContent = '';
+    getDocs(id).then(paint, function () { docMsg.textContent = 'This browser cannot save pictures.'; });
+  }
+  // Keeps a copy of at most 1000 px; the exact size is made when it is attached.
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.92));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error('bad')); };
+      img.src = url;
+    });
+  }
+  function setDoc(id, kind, data) {
+    return getDocs(id).then(function (d) {
+      if (data) d[kind] = data; else delete d[kind];
+      return putDocs(id, d);
+    });
+  }
+  docInputs.forEach(function (f) {
+    f.addEventListener('change', function () {
+      var file = f.files[0], id = current, kind = f.dataset.doc;
+      if (!file) return;
+      if (find(fresh(), id) < 0) { f.value = ''; docMsg.textContent = 'Type the customer\'s name first, then add pictures.'; return; }
+      shrink(file).then(function (data) { return setDoc(id, kind, data); })
+        .then(function () { drawDocs(); }, function () { docMsg.textContent = 'Could not save that picture. Use a JPG or PNG.'; });
+    });
+    f.parentElement.querySelector('button').addEventListener('click', function () {
+      setDoc(current, f.dataset.doc, '').then(drawDocs);
+    });
+  });
 
   try {
     cards = load();
@@ -116,6 +189,7 @@
     var a = fresh(), i = find(a, current);
     if (i >= 0) a.splice(i, 1);
     write(a);
+    putDocs(current, {}).catch(function () {});
     search.value = '';
     show(a.length ? a[a.length - 1].id : newId());
     msg.textContent = 'Card deleted.';
@@ -124,6 +198,7 @@
     if (!confirm('Delete ALL saved cards from this browser?')) return;
     broken = false;
     write([]);
+    db('readwrite', function (s) { return s.clear(); }).catch(function () {});
     search.value = '';
     show(newId());
     msg.textContent = 'All cards deleted.';
@@ -131,11 +206,15 @@
   $('cc-backup').addEventListener('click', function () {
     var a = fresh();
     if (!a.length) { msg.textContent = 'There are no cards to back up.'; return; }
-    var link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(a)], { type: 'application/json' }));
-    link.download = 'arzipilot-cards-backup.json';
-    document.body.appendChild(link); link.click(); link.remove();
-    msg.textContent = 'Backup of ' + a.length + ' cards downloaded.';
+    Promise.all(a.map(function (c) {
+      return getDocs(c.id).catch(function () { return {}; }).then(function (d) { return { id: c.id, data: c.data, docs: d }; });
+    })).then(function (all) {
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(all)], { type: 'application/json' }));
+      link.download = 'arzipilot-cards-backup.json';
+      document.body.appendChild(link); link.click(); link.remove();
+      msg.textContent = 'Backup of ' + a.length + ' cards downloaded.';
+    });
   });
   $('cc-restore').addEventListener('click', function () { $('cc-file').click(); });
   $('cc-file').addEventListener('change', function () {
@@ -159,7 +238,15 @@
           if (Object.keys(x).length) d.extra = x;
           if (!Object.keys(d).length) return;
           var id = String(c.id), i = find(a, id);
-          if (i < 0) { a.push({ id: id, data: d }); n++; }
+          if (i < 0) {
+            a.push({ id: id, data: d }); n++;
+            var pics = {};
+            ['signature', 'photo'].forEach(function (k) {
+              var v = c.docs && c.docs[k];
+              if (typeof v === 'string' && v.indexOf('data:image/jpeg;base64,') === 0 && v.length < 2000000) pics[k] = v;
+            });
+            putDocs(id, pics).then(function () { if (id === current) drawDocs(); }, function () {});
+          }
         });
         write(a);
         show(a.length ? a[a.length - 1].id : newId());
