@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-96.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}">
+  {% include '_seo_head.html' %}
+  <style>
+    .ac{max-width:640px;margin:16px auto;background:#fff;color:#222;border-radius:14px;padding:16px;font:15px/1.5 system-ui,sans-serif;text-align:left}
+    .ac h1,.ac p{color:#222;text-align:left;margin:0 0 8px}.ac h1{font-size:22px}
+    .ac small{display:block;color:#666;margin-top:8px}
+    #ac-log{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+    #ac-log div{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 13px;border-radius:12px;max-width:88%}
+    #ac-log .user{align-self:flex-end;background:#163a7a;color:#fff}
+    #ac-log .assistant{align-self:flex-start;background:#eef1f7;color:#222}
+    #ac-log .note{align-self:center;background:#fff4e0;color:#222}
+    #ac-form{display:flex;gap:8px}
+    #ac-q{flex:1;min-width:0;resize:none;padding:10px;border:1px solid #bbb;border-radius:10px;font:15px system-ui,sans-serif;background:#fff;color:#222}
+    .ac button{border:0;border-radius:10px;padding:0 16px;min-height:44px;background:#163a7a;color:#fff;font-weight:700;cursor:pointer}
+    .ac button:disabled{opacity:.6}
+    #ac-new{background:#eee;color:#222;margin-top:8px}
+    .mai-launch{display:none!important}
+  </style>
+</head>
+<body>
+{% include '_site_header.html' %}
+<main class="ac">
+  <h1>Ask ArziPilot</h1>
+  <p>Ask in English, Hindi or Hinglish: forms, exams, studies or anything else.</p>
+  <div id="ac-log" role="log" aria-live="polite"></div>
+  <form id="ac-form">
+    <textarea id="ac-q" rows="2" maxlength="1000" aria-label="Your question" placeholder="Type your question"></textarea>
+    <button id="ac-send">Send</button>
+  </form>
+  <button type="button" id="ac-new">New chat</button>
+  <small>AI can be wrong: check important facts. Your messages go to an AI service to be answered, so do not type Aadhaar, OTP, passwords or bank details. The chat is not saved and is gone when you leave this page.</small>
+</main>
+{% include '_site_footer.html' %}
+<script>
+(function () {
+  var log = document.getElementById('ac-log'), q = document.getElementById('ac-q'),
+      send = document.getElementById('ac-send'), talk = [], round = 0;
+  function add(kind, text) {
+    var box = document.createElement('div');
+    box.className = kind; box.textContent = text; log.appendChild(box);
+    box.scrollIntoView({ block: 'nearest' });
+    return box;
+  }
+  function ask() {
+    var text = q.value.trim(), mine = round;
+    if (!text || send.disabled) return;
+    send.disabled = true; q.value = '';
+    var said = add('user', text), wait = add('note', 'Thinking…');
+    talk.push({ role: 'user', text: text });
+    fetch('/arzipilot/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: talk.slice(-7) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (mine !== round) return;
+        if (!d.answer) throw new Error(d.error || '');
+        wait.remove();
+        talk.push({ role: 'assistant', text: d.answer });
+        add('assistant', d.answer);
+      })
+      .catch(function (e) {
+        if (mine !== round) return;
+        talk.pop(); said.remove(); q.value = text;
+        wait.textContent = e.message && e.name === 'Error' ? e.message : 'Could not reach the server. Please try again.';
+        setTimeout(function () { wait.remove(); }, 6000);
+      })
+      .finally(function () { if (mine === round) send.disabled = false; });
+  }
+  document.getElementById('ac-form').addEventListener('submit', function (e) { e.preventDefault(); ask(); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
+  });
+  document.getElementById('ac-new').addEventListener('click', function () {
+    round++; talk = []; log.textContent = ''; send.disabled = false; q.focus();
+  });
+})();
+</script>
+</body>
+</html>

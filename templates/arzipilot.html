@@ -16,6 +16,7 @@
   <p class="fh-intro">Which exam form are you filling? Search and tap it.</p>
   <input type="search" id="fh-q" class="fh-search" placeholder="Search exam, e.g. SSC MTS" aria-label="Search exam" autocomplete="off">
   <a class="fh-exam fh-tool" href="/arzipilot/card"><b>📇 Customer Card</b><span>Type details once, copy them into any form</span></a>
+  <a class="fh-exam fh-tool" href="/arzipilot/chat"><b>💬 Ask ArziPilot</b><span>Chat about forms, studies or anything else</span></a>
   <div id="fh-list">
     {% for e in exams %}
     <a class="fh-exam" href="/arzipilot/{{ e.slug }}" data-tags="{{ (e.name ~ ' ' ~ e.tags)|lower }}">
