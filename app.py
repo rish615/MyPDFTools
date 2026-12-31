@@ -545,6 +545,12 @@ def arzipilot_card():
                          "Type your details once, then copy them into any form. They stay on your device.")
     return render_template("customer_card.html", seo=seo)
 
+@app.route("/arzipilot/chat")
+def arzipilot_chat():
+    seo = _arzipilot_seo("/arzipilot/chat", "Ask ArziPilot - AI chat",
+                         "Ask ArziPilot about forms, exams, studies or anything else.")
+    return render_template("arzipilot_chat.html", seo=seo)
+
 @app.route("/arzipilot/practice")
 def arzipilot_practice():
     seo = _arzipilot_seo("/arzipilot/practice", "Practice form - ArziPilot",
