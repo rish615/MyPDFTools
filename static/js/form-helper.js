@@ -108,14 +108,16 @@
     })();
   }
 
-  $('fh-sig').addEventListener('change', function () {
+  function picked() {
     var f = this.files[0]; if (!f) return;
     var img = new Image(), u = URL.createObjectURL(f);
     img.onload = function () { src = img; turn = 0; $('fh-ink').value = 0; prepare(); URL.revokeObjectURL(u); };
     img.onerror = function () { $('fh-sig-err').textContent = 'This file could not be opened. Choose a JPG or PNG photo.'; URL.revokeObjectURL(u); };
     img.src = u;
     this.value = '';
-  });
+  }
+  $('fh-sig').addEventListener('change', picked);
+  $('fh-sig-drive').addEventListener('change', picked);
   $('fh-rot').addEventListener('click', function () { turn = (turn + 1) % 4; prepare(); });
   $('fh-ink').addEventListener('change', prepare);
 
