@@ -69,6 +69,7 @@
     <h2>2. Make your signature file</h2>
     <p>SSC asks for JPG, <b>10 to 20 KB</b>, about 6 cm × 2 cm. Sign with a dark pen on plain white paper and take a close photo in good light.</p>
     <label class="fh-btn">Choose or take signature photo<input type="file" id="fh-sig" accept="image/*" hidden></label>
+    <label class="fh-btn">Choose from Drive or Files<input type="file" id="fh-sig-drive" hidden></label>
     <div id="fh-sig-out" hidden>
       <canvas id="fh-canvas" width="709" height="236" aria-label="Your prepared signature"></canvas>
       <div class="fh-row">
@@ -107,7 +108,7 @@
   </section>
 </main>
 {% include '_site_footer.html' %}
-<script src="/static/js/form-helper.js?v=1" defer></script>
+<script src="/static/js/form-helper.js?v=2" defer></script>
 <script src="/static/js/voice-guide.js?v=2" defer></script>
 </body>
 </html>
